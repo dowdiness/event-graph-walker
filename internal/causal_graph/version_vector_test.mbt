@@ -278,7 +278,7 @@ test "empty version vector - comparison with itself" {
   let empty = @causal_graph.VersionVector::new()
   inspect(empty == empty, content="true")
   inspect(empty <= empty, content="true")
-  inspect(empty.compare(empty), content="0")
+  inspect(compare(empty, empty), content="0")
 }
 
 ///|
@@ -289,8 +289,8 @@ test "empty version vector - comparison with non-empty" {
   inspect(empty <= non_empty, content="true")
   // Non-empty is NOT <= empty (has agents empty doesn't have)
   inspect(non_empty <= empty, content="false")
-  inspect(empty.compare(non_empty), content="-1")
-  inspect(non_empty.compare(empty), content="1")
+  inspect(compare(empty, non_empty), content="-1")
+  inspect(compare(non_empty, empty), content="1")
 }
 
 ///|

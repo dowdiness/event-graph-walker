@@ -240,30 +240,6 @@ pub extend Item with Show::{output}
 pub extend ItemId with @debug.Debug::{to_repr}
 
 ///|
-#doc(hidden)
-pub extend ItemId with Compare::{compare}
-
-///|
-#deprecated("Use `<` instead", skip_current_package=true)
-#doc(hidden)
-pub extend ItemId with Compare::{op_lt}
-
-///|
-#deprecated("Use `<=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend ItemId with Compare::{op_le}
-
-///|
-#deprecated("Use `>=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend ItemId with Compare::{op_ge}
-
-///|
-#deprecated("Use `>` instead", skip_current_package=true)
-#doc(hidden)
-pub extend ItemId with Compare::{op_gt}
-
-///|
 #deprecated("Use `Default::default` instead", skip_current_package=true)
 #doc(hidden)
 pub extend ItemId with Default::{default}
@@ -299,30 +275,6 @@ pub extend ItemId with Show::{output}
 #deprecated("Use `@debug.to_repr` instead", skip_current_package=true)
 #doc(hidden)
 pub extend Lv with @debug.Debug::{to_repr}
-
-///|
-#doc(hidden)
-pub extend Lv with Compare::{compare}
-
-///|
-#deprecated("Use `<` instead", skip_current_package=true)
-#doc(hidden)
-pub extend Lv with Compare::{op_lt}
-
-///|
-#deprecated("Use `<=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend Lv with Compare::{op_le}
-
-///|
-#deprecated("Use `>=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend Lv with Compare::{op_ge}
-
-///|
-#deprecated("Use `>` instead", skip_current_package=true)
-#doc(hidden)
-pub extend Lv with Compare::{op_gt}
 
 ///|
 #deprecated("Use `Default::default` instead", skip_current_package=true)
@@ -363,30 +315,6 @@ pub extend ReplicaId with @debug.Debug::{to_repr}
 
 ///|
 #doc(hidden)
-pub extend ReplicaId with Compare::{compare}
-
-///|
-#deprecated("Use `<` instead", skip_current_package=true)
-#doc(hidden)
-pub extend ReplicaId with Compare::{op_lt}
-
-///|
-#deprecated("Use `<=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend ReplicaId with Compare::{op_le}
-
-///|
-#deprecated("Use `>=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend ReplicaId with Compare::{op_ge}
-
-///|
-#deprecated("Use `>` instead", skip_current_package=true)
-#doc(hidden)
-pub extend ReplicaId with Compare::{op_gt}
-
-///|
-#doc(hidden)
 pub extend ReplicaId with Eq::{equal}
 
 ///|
@@ -421,30 +349,6 @@ pub extend Side with Show::{output}
 #deprecated("Use `@debug.to_repr` instead", skip_current_package=true)
 #doc(hidden)
 pub extend Timestamp with @debug.Debug::{to_repr}
-
-///|
-#doc(hidden)
-pub extend Timestamp with Compare::{compare}
-
-///|
-#deprecated("Use `<` instead", skip_current_package=true)
-#doc(hidden)
-pub extend Timestamp with Compare::{op_lt}
-
-///|
-#deprecated("Use `<=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend Timestamp with Compare::{op_le}
-
-///|
-#deprecated("Use `>=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend Timestamp with Compare::{op_ge}
-
-///|
-#deprecated("Use `>` instead", skip_current_package=true)
-#doc(hidden)
-pub extend Timestamp with Compare::{op_gt}
 
 ///|
 #deprecated("Use `Default::default` instead", skip_current_package=true)

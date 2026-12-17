@@ -110,7 +110,7 @@ pub impl Compare for FractionalIndex with fn compare(self, other) -> Int32 {
 
 ///|
 pub impl Eq for FractionalIndex with fn equal(self, other) -> Bool {
-  self.compare(other) == 0
+  compare(self, other) == 0
 }
 
 ///|
@@ -167,7 +167,7 @@ fn between_impl(
   // Precondition: left < right. Violating this (e.g. passing the empty key as
   // `right` when it is already the minimum) produces a result equal to one of
   // the bounds and breaks the density invariant.
-  if left.compare(right) >= 0 {
+  if compare(left, right) >= 0 {
     abort("FractionalIndex::between: left must be strictly less than right")
   }
   let result : Array[Int32] = []
@@ -216,30 +216,6 @@ fn between_impl(
 #deprecated("Use `@debug.to_repr` instead", skip_current_package=true)
 #doc(hidden)
 pub extend FractionalIndex with @debug.Debug::{to_repr}
-
-///|
-#doc(hidden)
-pub extend FractionalIndex with Compare::{compare}
-
-///|
-#deprecated("Use `<` instead", skip_current_package=true)
-#doc(hidden)
-pub extend FractionalIndex with Compare::{op_lt}
-
-///|
-#deprecated("Use `<=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend FractionalIndex with Compare::{op_le}
-
-///|
-#deprecated("Use `>=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend FractionalIndex with Compare::{op_ge}
-
-///|
-#deprecated("Use `>` instead", skip_current_package=true)
-#doc(hidden)
-pub extend FractionalIndex with Compare::{op_gt}
 
 ///|
 #doc(hidden)
