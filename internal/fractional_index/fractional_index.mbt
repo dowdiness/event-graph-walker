@@ -167,7 +167,7 @@ fn between_impl(
   // Precondition: left < right. Violating this (e.g. passing the empty key as
   // `right` when it is already the minimum) produces a result equal to one of
   // the bounds and breaks the density invariant.
-  if compare(left, right) >= 0 {
+  if left >= right {
     abort("FractionalIndex::between: left must be strictly less than right")
   }
   let result : Array[Int32] = []
