@@ -136,7 +136,7 @@ test "interleaving: insert between existing keys" {
   }
   keys.push(b)
   // Sort and verify no duplicates
-  keys.sort_by(fn(a, b) { a.compare(b) })
+  keys.sort()
   let mut all_ordered = true
   for i = 1; i < keys.length(); i = i + 1 {
     if !(keys[i - 1] < keys[i]) {

@@ -500,30 +500,6 @@ pub extend VersionVector with @quickcheck.Arbitrary::{arbitrary}
 pub extend VersionVector with @shrink.Shrink::{shrink}
 
 ///|
-#doc(hidden)
-pub extend VersionVector with Compare::{compare}
-
-///|
-#deprecated("Use `<` instead", skip_current_package=true)
-#doc(hidden)
-pub extend VersionVector with Compare::{op_lt}
-
-///|
-#deprecated("Use `<=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend VersionVector with Compare::{op_le}
-
-///|
-#deprecated("Use `>=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend VersionVector with Compare::{op_ge}
-
-///|
-#deprecated("Use `>` instead", skip_current_package=true)
-#doc(hidden)
-pub extend VersionVector with Compare::{op_gt}
-
-///|
 #deprecated("Use `Default::default` instead", skip_current_package=true)
 #doc(hidden)
 pub extend VersionVector with Default::{default}

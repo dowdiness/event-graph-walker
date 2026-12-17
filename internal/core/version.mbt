@@ -102,30 +102,6 @@ pub extend RawVersion with @json.FromJson::{from_json}
 
 ///|
 #doc(hidden)
-pub extend RawVersion with Compare::{compare}
-
-///|
-#deprecated("Use `<` instead", skip_current_package=true)
-#doc(hidden)
-pub extend RawVersion with Compare::{op_lt}
-
-///|
-#deprecated("Use `<=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend RawVersion with Compare::{op_le}
-
-///|
-#deprecated("Use `>=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend RawVersion with Compare::{op_ge}
-
-///|
-#deprecated("Use `>` instead", skip_current_package=true)
-#doc(hidden)
-pub extend RawVersion with Compare::{op_gt}
-
-///|
-#doc(hidden)
 pub extend RawVersion with Eq::{equal}
 
 ///|

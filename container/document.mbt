@@ -302,22 +302,22 @@ fn compare_text_ops(a : BlockTextOp, b : BlockTextOp) -> Int32 {
   if agent_cmp != 0 {
     return agent_cmp
   }
-  let block_cmp = a.block.compare(b.block)
+  let block_cmp = compare(a.block, b.block)
   if block_cmp != 0 {
     return block_cmp
   }
   match (a.op, b.op) {
-    (Insert(insert_a), Insert(insert_b)) => insert_a.id.compare(insert_b.id)
+    (Insert(insert_a), Insert(insert_b)) => compare(insert_a.id, insert_b.id)
     (Insert(_), Delete(_)) => -1
     (Insert(_), Undelete(_)) => -1
     (Delete(_), Insert(_)) => 1
     (Delete(delete_a), Delete(delete_b)) =>
-      delete_a.target.compare(delete_b.target)
+      compare(delete_a.target, delete_b.target)
     (Delete(_), Undelete(_)) => -1
     (Undelete(_), Insert(_)) => 1
     (Undelete(_), Delete(_)) => 1
     (Undelete(undelete_a), Undelete(undelete_b)) =>
-      undelete_a.target.compare(undelete_b.target)
+      compare(undelete_a.target, undelete_b.target)
   }
 }
 
@@ -342,20 +342,20 @@ fn compare_ops(a : @mt.TreeOp, b : @mt.TreeOp) -> Int32 {
   }
   match (a, b) {
     (@mt.Move(op_a), @mt.Move(op_b)) => {
-      let target_cmp = op_a.target.compare(op_b.target)
+      let target_cmp = compare(op_a.target, op_b.target)
       if target_cmp != 0 {
         return target_cmp
       }
-      let parent_cmp = op_a.new_parent.compare(op_b.new_parent)
+      let parent_cmp = compare(op_a.new_parent, op_b.new_parent)
       if parent_cmp != 0 {
         return parent_cmp
       }
-      op_a.position.compare(op_b.position)
+      compare(op_a.position, op_b.position)
     }
     (@mt.Move(_), @mt.SetProperty(_)) => -1
     (@mt.SetProperty(_), @mt.Move(_)) => 1
     (@mt.SetProperty(op_a), @mt.SetProperty(op_b)) => {
-      let target_cmp = op_a.target.compare(op_b.target)
+      let target_cmp = compare(op_a.target, op_b.target)
       if target_cmp != 0 {
         return target_cmp
       }
@@ -1009,7 +1009,7 @@ fn Document::position_after_sibling(
     // inserting after `after` with an open right bound.
     match (after_pos, next_pos) {
       (Some(ap), Some(np)) =>
-        if ap.compare(np) >= 0 {
+        if ap >= np {
           @fi.FractionalIndex::between(left=Some(ap), right=None)
         } else {
           @fi.FractionalIndex::between(left=Some(ap), right=Some(np))
@@ -1056,7 +1056,7 @@ fn Document::position_before_sibling(
     let prev_pos = self.tree.get_position(children[before_idx - 1])
     match (prev_pos, before_pos) {
       (Some(pp), Some(bp)) =>
-        if pp.compare(bp) >= 0 {
+        if pp >= bp {
           @fi.FractionalIndex::between(left=None, right=Some(bp))
         } else {
           @fi.FractionalIndex::between(left=Some(pp), right=Some(bp))
@@ -1590,30 +1590,6 @@ pub fn SyncSession::clear_pending_sync(self : SyncSession) -> Unit {
 #deprecated("Use `@debug.to_repr` instead", skip_current_package=true)
 #doc(hidden)
 pub extend TreeNodeId with @debug.Debug::{to_repr}
-
-///|
-#doc(hidden)
-pub extend TreeNodeId with Compare::{compare}
-
-///|
-#deprecated("Use `<` instead", skip_current_package=true)
-#doc(hidden)
-pub extend TreeNodeId with Compare::{op_lt}
-
-///|
-#deprecated("Use `<=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend TreeNodeId with Compare::{op_le}
-
-///|
-#deprecated("Use `>=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend TreeNodeId with Compare::{op_ge}
-
-///|
-#deprecated("Use `>` instead", skip_current_package=true)
-#doc(hidden)
-pub extend TreeNodeId with Compare::{op_gt}
 
 ///|
 #doc(hidden)

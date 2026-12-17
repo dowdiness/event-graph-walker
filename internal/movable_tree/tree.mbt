@@ -202,11 +202,11 @@ pub fn MovableTree::children(
         }
       }
       pairs.sort_by(fn(a, b) {
-        let pos_cmp = a.0.compare(b.0)
+        let pos_cmp = compare(a.0, b.0)
         if pos_cmp != 0 {
           pos_cmp
         } else {
-          a.1.compare(b.1)
+          compare(a.1, b.1)
         }
       })
       let result : Array[TreeNodeId] = []
