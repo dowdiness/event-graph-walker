@@ -1,4 +1,5 @@
 import {
   "dowdiness/event-graph-walker/text",
   "dowdiness/event-graph-walker/history",
+  "dowdiness/text_change",
 } for "test"

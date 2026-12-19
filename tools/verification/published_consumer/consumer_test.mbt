@@ -1,9 +1,9 @@
 ///|
-fn apply_changes(before : String, changes : @text.ChangeSet) -> String raise {
-  assert_eq(changes.length(), before.length())
+fn apply_changes(before : String, changes : @text_change.ChangeSet) -> String raise {
+  assert_eq(changes.old_length, before.length())
   let result = StringBuilder()
   let mut offset = 0
-  for section in changes.sections() {
+  for section in changes.sections {
     match section {
       Keep(n) => {
         result.write_string(before[offset:offset + n].to_owned())
@@ -17,7 +17,7 @@ fn apply_changes(before : String, changes : @text.ChangeSet) -> String raise {
   }
   assert_eq(offset, before.length())
   let text = result.to_string()
-  assert_eq(changes.new_length(), text.length())
+  assert_eq(changes.new_length, text.length())
   text
 }
 
@@ -36,8 +36,8 @@ fn replay(before : String, result : @text.Edit) -> String raise {
 ///|
 test "packaged ChangeSet composes edits inside inserted UTF16 text" {
   let source = "ab終"
-  let first = @text.ChangeSet::new([Keep(1), Replace(0, "🙂XY"), Keep(2)])
-  let second = @text.ChangeSet::new([
+  let first = @text_change.ChangeSet::from_sections([Keep(1), Replace(0, "🙂XY"), Keep(2)])
+  let second = @text_change.ChangeSet::from_sections([
     Keep(3),
     Replace(1, "語"),
     Keep(1),
@@ -65,7 +65,7 @@ test "packaged Editor supports UTF16 edits, wire roundtrip, and explicit Undo ow
   )
   assert_false(alice.can_undo())
   let before = alice.version()
-  let changes = @text.ChangeSet::new([Keep(1), Replace(2, "語"), Keep(1)])
+  let changes = @text_change.ChangeSet::from_sections([Keep(1), Replace(2, "語"), Keep(1)])
   assert_eq(replay("日🙂本", alice.edit_many(before, changes)), "日語本")
   assert_true(
     alice.edit(before, { start: 0, end: 0, text: "stale", })

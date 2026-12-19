@@ -10,8 +10,8 @@ fn apply_editor_update(
   }
   assert_eq(update.before_len, before.length())
   assert_eq(update.sync_report is Some(_), update.origin is Remote)
-  assert_eq(apply_change_set(before, update.change_set()), text)
-  assert_eq(apply_change_set(before, update.change_set()), text)
+  assert_eq(update.change_set().apply(before), text)
+  assert_eq(update.change_set().apply(before), text)
   (text, update)
 }
 
@@ -71,7 +71,7 @@ test "Editor rejects invalid and stale UTF16 ranges without changing text versio
         editor.edit(version, { start, end, text, })
         is Rejected(
           @text.EditError::InvalidChange(
-            @text.ChangeError::InvalidBoundary(offset=actual),
+            @text_change.ChangeError::InvalidBoundary(offset=actual),
           ),
         ) &&
         actual == offset,
@@ -276,7 +276,7 @@ test "Editor batch normalizes updates and undoes all spans across a remote edit"
     apply_editor_update("", b.receive(a.export_since(@text.Version::empty()))),
   )
   let version = a.version()
-  let changes = @text.ChangeSet::new([
+  let changes = @text_change.ChangeSet::from_sections([
     Keep(1),
     Replace(2, "XY"),
     Keep(2),
@@ -339,7 +339,7 @@ test "Editor batch validates all boundaries before mutation and preserves redo o
   )
   ignore(apply_editor_update("a🙂bc!", editor.undo()))
   let version = editor.version()
-  let bad_length = @text.ChangeSet::new([Keep(4)])
+  let bad_length = @text_change.ChangeSet::from_sections([Keep(4)])
   assert_true(
     editor.edit_many(@text.Version::empty(), bad_length)
     is Rejected(@text.EditError::StaleVersion),
@@ -347,12 +347,14 @@ test "Editor batch validates all boundaries before mutation and preserves redo o
   assert_true(
     editor.edit_many(version, bad_length)
     is Rejected(
-      @text.EditError::InvalidChange(@text.ChangeError::LengthMismatch),
+      @text.EditError::InvalidChange(
+        @text_change.ChangeError::LengthMismatch(expected=5, actual=4),
+      ),
     ),
   )
   // A reverse-order apply-before-validation would change the last character
   // before discovering the earlier boundary inside the emoji.
-  let bad_boundary = @text.ChangeSet::new([
+  let bad_boundary = @text_change.ChangeSet::from_sections([
     Keep(2),
     Replace(0, "X"),
     Keep(2),
@@ -362,7 +364,7 @@ test "Editor batch validates all boundaries before mutation and preserves redo o
     editor.edit_many(version, bad_boundary)
     is Rejected(
       @text.EditError::InvalidChange(
-        @text.ChangeError::InvalidBoundary(offset=2),
+        @text_change.ChangeError::InvalidBoundary(offset=2),
       ),
     ),
   )
@@ -371,7 +373,7 @@ test "Editor batch validates all boundaries before mutation and preserves redo o
   )
   // Forward application must not mutate the first range before validating a
   // later boundary inside the emoji either.
-  let later_bad_boundary = @text.ChangeSet::new([
+  let later_bad_boundary = @text_change.ChangeSet::from_sections([
     Replace(1, "Q"),
     Keep(1),
     Replace(0, "R"),
@@ -381,7 +383,7 @@ test "Editor batch validates all boundaries before mutation and preserves redo o
     editor.edit_many(version, later_bad_boundary)
     is Rejected(
       @text.EditError::InvalidChange(
-        @text.ChangeError::InvalidBoundary(offset=2),
+        @text_change.ChangeError::InvalidBoundary(offset=2),
       ),
     ),
   )
@@ -488,13 +490,19 @@ test "Editor explicit joins and barriers do not depend on time" {
       }
       _ => {
         assert_true(
-          editor.edit_many(editor.version(), @text.ChangeSet::new([]))
+          editor.edit_many(
+            editor.version(),
+            @text_change.ChangeSet::from_sections([]),
+          )
           is Rejected(_),
         )
         ignore(
           apply_editor_update(
             before,
-            editor.edit_many(editor.version(), @text.ChangeSet::new([Keep(3)])),
+            editor.edit_many(
+              editor.version(),
+              @text_change.ChangeSet::from_sections([Keep(3)]),
+            ),
           ),
         )
       }
@@ -582,7 +590,7 @@ test "Editor empty updates and NoHistory preserve redo without recording groups"
   let version = editor.version()
   let (_, empty) = apply_editor_update(
     "[]",
-    editor.edit_many(version, @text.ChangeSet::new([Keep(2)])),
+    editor.edit_many(version, @text_change.ChangeSet::from_sections([Keep(2)])),
   )
   assert_eq(empty.edits().length(), 0)
   assert_eq(editor.version(), version)
@@ -691,7 +699,11 @@ test "pinned edits match an independent writer that receives nothing until integ
       assert_true(pinned.accept_remote(peer.export_since(base)).result is Ok(_))
       let text = independent.snapshot().text
       let pos = (step * 3 + trial) % text.length()
-      let change : @text.Utf16Edit = { start: pos, end: pos + 1, text: "近", }
+      let change : @text_change.Edit = {
+        start: pos,
+        end: pos + 1,
+        text: "近",
+      }
       for editor in [pinned, independent] {
         assert_true(
           editor.edit(editor.version(), change, undo=NoHistory) is Applied(_),
@@ -778,7 +790,7 @@ test "explicit advance preserves selective undo and receive works after hidden a
   guard a.advance_view() is Applied(update) else { fail("advance failed") }
   assert_eq(update.origin, @text.UpdateOrigin::Remote)
   assert_true(update.sync_report is None)
-  assert_eq(apply_change_set("aLb", update.change_set()), "RaLb")
+  assert_eq(update.change_set().apply("aLb"), "RaLb")
   assert_eq(a.snapshot().text, "RaLb")
   assert_eq(a.version(), a.history_version())
   assert_true(a.undo() is Applied(_))
