@@ -65,23 +65,34 @@ test "Editor rejects invalid and stale UTF16 ranges without changing text versio
     ),
   )
   let version = editor.version()
-  for (start, end, offset) in [(2, 2, 2), (-1, 0, -1), (0, 5, 5)] {
+  for text in ["", "X"] {
+    assert_true(
+      editor.edit(version, { start: 2, end: 2, text, })
+      is Rejected(
+        @text.EditError::InvalidChange(
+          @text_change.ChangeError::InvalidBoundary(offset=2),
+        ),
+      ),
+    )
+  }
+  for (start, end) in [(-1, 0), (0, 5), (3, 1)] {
     for text in ["", "X"] {
       assert_true(
         editor.edit(version, { start, end, text, })
         is Rejected(
           @text.EditError::InvalidChange(
-            @text_change.ChangeError::InvalidBoundary(offset=actual),
+            @text_change.ChangeError::OutOfBounds(
+              start=actual_start,
+              end=actual_end,
+              old_length=4,
+            ),
           ),
         ) &&
-        actual == offset,
+        actual_start == start &&
+        actual_end == end,
       )
     }
   }
-  assert_true(
-    editor.edit(version, { start: 3, end: 1, text: "X", })
-    is Rejected(@text.EditError::ReversedRange),
-  )
   for bytes in [b"\x00\xD8", b"\x00\xDC"] {
     assert_true(
       editor.edit(version, {
@@ -89,7 +100,9 @@ test "Editor rejects invalid and stale UTF16 ranges without changing text versio
         end: 0,
         text: bytes.to_unchecked_string(),
       })
-      is Rejected(@text.EditError::InvalidText),
+      is Rejected(
+        @text.EditError::InvalidChange(@text_change.ChangeError::InvalidText),
+      ),
     )
   }
   assert_true(

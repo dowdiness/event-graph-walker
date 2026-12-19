@@ -43,7 +43,9 @@ pub fn TextUpdate::change_set(self : TextUpdate) -> @text_change.ChangeSet {
     boundary = edit.start
   }
   if descending {
-    let sections : Array[@text_change.Section] = []
+    let sections : Array[@text_change.Section] = Array(
+      capacity=self.changes.length() * 2 + 1,
+    )
     let mut position = 0
     for i = self.changes.length() - 1; i >= 0; i = i - 1 {
       let edit = self.changes[i]
@@ -58,11 +60,12 @@ pub fn TextUpdate::change_set(self : TextUpdate) -> @text_change.ChangeSet {
   }
   let mut changes = try! @text_change.ChangeSet::empty(self.before_len)
   for edit in self.changes {
-    let step = try! @text_change.ChangeSet::from_sections([
-      Keep(edit.start),
-      Replace(edit.end - edit.start, edit.text),
-      Keep(changes.new_length - edit.end),
-    ])
+    let step = try! @text_change.ChangeSet::replace(
+      old_length=changes.new_length,
+      start=edit.start,
+      end=edit.end,
+      text=edit.text,
+    )
     changes = try! changes.compose(step)
   }
   self.composed = Some(changes)
@@ -88,8 +91,6 @@ pub(all) enum UndoPolicy {
 
 ///|
 pub(all) suberror EditError {
-  ReversedRange
-  InvalidText
   InvalidChange(@text_change.ChangeError)
   StaleVersion
   Unavailable
@@ -244,21 +245,17 @@ pub fn Editor::edit(
   self.edit_with(
     expected,
     length => {
-      if edit.end < edit.start {
-        return Err(Rejected(ReversedRange))
+      let changes = @text_change.ChangeSet::replace(
+        old_length=length,
+        start=edit.start,
+        end=edit.end,
+        text=edit.text,
+      ) catch {
+        error => return Err(Rejected(InvalidChange(error)))
       }
-      if !is_well_formed_utf16(edit.text) {
-        return Err(Rejected(InvalidText))
-      }
-      if edit.start < 0 || edit.start > length {
-        return Err(Rejected(InvalidChange(InvalidBoundary(offset=edit.start))))
-      }
-      if edit.end > length {
-        return Err(Rejected(InvalidChange(InvalidBoundary(offset=edit.end))))
-      }
-      // Normalization removes empty replacements, but the single-edit API still
-      // validates their supplied coordinate before discarding them.
-      if edit.start == edit.end && edit.text == "" {
+      // Normalization removes empty replacements, so the single-edit API
+      // validates their supplied UTF-16 scalar boundary before discarding them.
+      if edit.is_noop() {
         let boundary = self.state.inner.scalar_at_utf16(edit.start) catch {
           error =>
             return Err(
@@ -274,13 +271,6 @@ pub fn Editor::edit(
             Rejected(InvalidChange(InvalidBoundary(offset=edit.start))),
           )
         }
-      }
-      let changes = @text_change.ChangeSet::from_sections([
-        Keep(edit.start),
-        Replace(edit.end - edit.start, edit.text),
-        Keep(length - edit.end),
-      ]) catch {
-        error => return Err(Rejected(InvalidChange(error)))
       }
       Ok(changes)
     },
@@ -330,23 +320,16 @@ fn Editor::edit_with(
         ),
       )
     }
-    let mut position = 0
-    for section in changes.sections() {
-      match section {
-        Keep(n) => position += n
-        Replace(n, text) => {
-          let start = self.state.inner.scalar_at_utf16(position)
-          let end = self.state.inner.scalar_at_utf16(position + n)
-          guard start is Some(start) else {
-            return Rejected(InvalidChange(InvalidBoundary(offset=position)))
-          }
-          guard end is Some(end) else {
-            return Rejected(InvalidChange(InvalidBoundary(offset=position + n)))
-          }
-          plans.push((start, end, text))
-          position += n
-        }
+    for edit in changes.iter() {
+      let start = self.state.inner.scalar_at_utf16(edit.start)
+      let end = self.state.inner.scalar_at_utf16(edit.end)
+      guard start is Some(start) else {
+        return Rejected(InvalidChange(InvalidBoundary(offset=edit.start)))
       }
+      guard end is Some(end) else {
+        return Rejected(InvalidChange(InvalidBoundary(offset=edit.end)))
+      }
+      plans.push((start, end, edit.text))
     }
   } catch {
     error =>
