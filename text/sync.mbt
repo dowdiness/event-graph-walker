@@ -111,22 +111,30 @@ fn op_dependencies(op : @core.Op) -> Array[@core.RawVersion] {
 
 ///|
 fn is_well_formed_utf16(text : String) -> Bool {
-  let mut index = 0
-  while index < text.length() {
-    let code_unit = text[index].to_int()
-    if code_unit >= 0xD800 && code_unit <= 0xDBFF {
-      if index + 1 >= text.length() {
+  let len = text.length()
+  let mut i = 0
+  while i + 4 <= len {
+    let combined = text.code_unit_at(i) |
+      text.code_unit_at(i + 1) |
+      text.code_unit_at(i + 2) |
+      text.code_unit_at(i + 3)
+    if combined < 0xD800 {
+      i += 4
+      continue
+    }
+    break
+  }
+  while i < len {
+    let unit = text.code_unit_at(i)
+    if unit.is_leading_surrogate() {
+      if i + 1 >= len || !text.code_unit_at(i + 1).is_trailing_surrogate() {
         return false
       }
-      let low = text[index + 1].to_int()
-      if low < 0xDC00 || low > 0xDFFF {
-        return false
-      }
-      index = index + 2
-    } else if code_unit >= 0xDC00 && code_unit <= 0xDFFF {
+      i += 2
+    } else if unit.is_trailing_surrogate() {
       return false
     } else {
-      index = index + 1
+      i += 1
     }
   }
   true

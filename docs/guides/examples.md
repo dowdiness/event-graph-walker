@@ -25,7 +25,7 @@ parser, or another derived view. It owns the CRDT and local Undo history;
 The contract is exercised in `text/editor_test.mbt`.
 
 ```moonbit
-let editor = @text.Editor::new("alice-laptop")
+let editor = @text.Editor("alice-laptop")
 let initial = editor.snapshot()
 let result = editor.edit(initial.version, {
   start: 0, end: 0, text: "日本語🙂",
@@ -56,7 +56,7 @@ retains `n` code units; `Replace(n, text)` replaces the next `n` code units.
 The sections cover the entire base document, including the trailing keep.
 
 ```moonbit
-let editor = @text.Editor::new("batch-writer")
+let editor = @text.Editor("batch-writer")
 let seed = editor.edit(editor.version(), {
   start: 0, end: 0, text: "hello world",
 }, undo=NoHistory)

@@ -9,6 +9,7 @@ import {
   "dowdiness/rle",
   "dowdiness/btree",
   "dowdiness/order-tree" @order_tree,
+  "dowdiness/text_change",
   "moonbitlang/core/bench",
   "moonbitlang/core/debug",
   "moonbitlang/core/hashset",

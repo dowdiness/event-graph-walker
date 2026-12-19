@@ -1,7 +1,7 @@
 ///|
 test "Editor invalidates rather than publishing or reading after partial internal failure" {
   for deferred in [false, true] {
-    let editor = Editor::new("writer")
+    let editor = Editor("writer")
     guard editor.edit(editor.version(), { start: 0, end: 0, text: "ab", })
       is Applied(_) else {
       fail("seed")
@@ -29,7 +29,7 @@ test "Editor invalidates rather than publishing or reading after partial interna
     assert_true(!editor.can_undo())
     assert_true(!editor.can_redo())
     // Already-committed operations remain exportable; invalidation is not rollback.
-    let receiver = Editor::new("receiver")
+    let receiver = Editor("receiver")
     assert_true(
       receiver.receive(editor.export_since(Version::empty())) is Applied(_),
     )
@@ -60,8 +60,8 @@ test "Editor invalidates rather than publishing or reading after partial interna
 
 ///|
 test "failed receive does not infer rejection from an unchanged view version" {
-  let editor = Editor::new("same-author")
-  let imposter = Editor::new("same-author")
+  let editor = Editor("same-author")
+  let imposter = Editor("same-author")
   assert_true(
     editor.edit(editor.version(), { start: 0, end: 0, text: "a", })
     is Applied(_),
@@ -89,8 +89,8 @@ test "failed receive does not infer rejection from an unchanged view version" {
 ///|
 test "application failures invalidate regardless of error type or origin" {
   for origin in [Local(None), Undo, Redo, Remote] {
-    let editor = Editor::new("failure")
-    let outcome = editor.change(origin, _ => {
+    let editor = Editor("failure")
+    let outcome = editor.change(origin, () => {
       raise Engine(SyncFailed(@sync.Failure::InvalidContent(detail="injected")))
     })
     assert_true(outcome is Invalidated(_))

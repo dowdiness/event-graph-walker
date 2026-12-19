@@ -1,24 +1,18 @@
 ///| Projection-owned, sequential UTF-16 edits. No snapshot diffing.
 
 ///|
-pub(all) struct VisibleTextEdit {
-  start : Int32
-  end : Int32
-  text : String
-}
-
-///|
 priv struct PendingTextEdit {
   mut start : Int32
   mut end : Int32
-  text : StringBuilder
+  mut first : String
+  mut rest : StringBuilder?
   prepended : Array[String]
   mut inserted_length : Int32
 }
 
 ///|
 priv struct TextChangeCollector {
-  edits : Array[VisibleTextEdit]
+  edits : Array[@text_change.Edit]
   mut pending : PendingTextEdit?
   mut valid : Bool
 }
@@ -27,16 +21,25 @@ priv struct TextChangeCollector {
 fn TextChangeCollector::flush(self : TextChangeCollector) -> Unit {
   match self.pending {
     Some(edit) => {
-      let text = StringBuilder()
-      for i = edit.prepended.length() - 1; i >= 0; i = i - 1 {
-        text.write_string(edit.prepended[i])
+      let text = if edit.inserted_length == 0 {
+        ""
+      } else if edit.prepended.is_empty() {
+        match edit.rest {
+          Some(builder) => builder.to_string()
+          None => edit.first
+        }
+      } else {
+        let builder = StringBuilder(capacity=edit.inserted_length)
+        for chunk in edit.prepended.rev_iter() {
+          builder.write_string(chunk)
+        }
+        match edit.rest {
+          Some(rest) => builder.write_string(rest.to_string())
+          None => builder.write_string(edit.first)
+        }
+        builder.to_string()
       }
-      text.write_string(edit.text.to_string())
-      self.edits.push({
-        start: edit.start,
-        end: edit.end,
-        text: text.to_string(),
-      })
+      self.edits.push({ start: edit.start, end: edit.end, text, })
     }
     None => ()
   }
@@ -51,7 +54,21 @@ fn TextChangeCollector::insert(
 ) -> Unit {
   match self.pending {
     Some(edit) if position == edit.start + edit.inserted_length => {
-      edit.text.write_string(text)
+      if edit.inserted_length == 0 {
+        edit.first = text
+      } else {
+        match edit.rest {
+          Some(builder) => builder.write_string(text)
+          None => {
+            let builder = StringBuilder(
+              capacity=edit.first.length() + text.length(),
+            )
+            builder.write_string(edit.first)
+            builder.write_string(text)
+            edit.rest = Some(builder)
+          }
+        }
+      }
       edit.inserted_length += text.length()
     }
     Some(edit) if position == edit.start => {
@@ -60,12 +77,11 @@ fn TextChangeCollector::insert(
     }
     _ => {
       self.flush()
-      let builder = StringBuilder()
-      builder.write_string(text)
       self.pending = Some({
         start: position,
         end: position,
-        text: builder,
+        first: text,
+        rest: None,
         prepended: [],
         inserted_length: text.length(),
       })
@@ -89,7 +105,8 @@ fn TextChangeCollector::delete(
       self.pending = Some({
         start,
         end,
-        text: StringBuilder(),
+        first: "",
+        rest: None,
         prepended: [],
         inserted_length: 0,
       })
@@ -110,7 +127,9 @@ pub fn Document::begin_text_change(self : Document) -> Unit raise DocumentError 
 
 ///|
 /// None invalidates the consumer; it never requests a snapshot fallback.
-pub fn Document::finish_text_change(self : Document) -> Array[VisibleTextEdit]? {
+pub fn Document::finish_text_change(
+  self : Document,
+) -> Array[@text_change.Edit]? {
   let collector = self.text_changes.unwrap()
   self.text_changes = None
   if !collector.valid {

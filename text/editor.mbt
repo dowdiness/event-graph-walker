@@ -30,43 +30,58 @@ pub fn TextUpdate::change_set(self : TextUpdate) -> @text_change.ChangeSet {
   if self.composed is Some(changes) {
     return changes
   }
-  // A nonoverlapping right-to-left sequence already uses base coordinates.
-  // Checking starts alone is insufficient: a later range may overlap an
-  // earlier replacement. Derive only from the actual edits, regardless of origin.
-  let mut boundary = self.before_len
-  let mut descending = true
-  for edit in self.changes {
-    if edit.end > boundary {
-      descending = false
-      break
+  let changes = match self.changes {
+    [] => try! @text_change.ChangeSet::empty(self.before_len)
+    [edit] =>
+      try! @text_change.ChangeSet::replace(
+        old_length=self.before_len,
+        start=edit.start,
+        end=edit.end,
+        text=edit.text,
+      )
+    _ => {
+      // A nonoverlapping right-to-left sequence already uses base coordinates.
+      // Checking starts alone is insufficient: a later range may overlap an
+      // earlier replacement. Derive only from the actual edits, regardless of origin.
+      let mut boundary = self.before_len
+      let mut descending = true
+      for edit in self.changes {
+        if edit.end > boundary {
+          descending = false
+          break
+        }
+        boundary = edit.start
+      }
+      if descending {
+        let sections : Array[@text_change.Section] = Array(
+          capacity=self.changes.length() * 2 + 1,
+        )
+        let mut position = 0
+        for edit in self.changes.rev_iter() {
+          if edit.start > position {
+            sections.push(Keep(edit.start - position))
+          }
+          sections.push(Replace(edit.end - edit.start, edit.text))
+          position = edit.end
+        }
+        if self.before_len > position {
+          sections.push(Keep(self.before_len - position))
+        }
+        try! @text_change.ChangeSet::from_sections(sections[:])
+      } else {
+        let mut changes = try! @text_change.ChangeSet::empty(self.before_len)
+        for edit in self.changes {
+          let step = try! @text_change.ChangeSet::replace(
+            old_length=changes.new_length,
+            start=edit.start,
+            end=edit.end,
+            text=edit.text,
+          )
+          changes = try! changes.compose(step)
+        }
+        changes
+      }
     }
-    boundary = edit.start
-  }
-  if descending {
-    let sections : Array[@text_change.Section] = Array(
-      capacity=self.changes.length() * 2 + 1,
-    )
-    let mut position = 0
-    for i = self.changes.length() - 1; i >= 0; i = i - 1 {
-      let edit = self.changes[i]
-      sections.push(Keep(edit.start - position))
-      sections.push(Replace(edit.end - edit.start, edit.text))
-      position = edit.end
-    }
-    sections.push(Keep(self.before_len - position))
-    let changes = try! @text_change.ChangeSet::from_sections(sections[:])
-    self.composed = Some(changes)
-    return changes
-  }
-  let mut changes = try! @text_change.ChangeSet::empty(self.before_len)
-  for edit in self.changes {
-    let step = try! @text_change.ChangeSet::replace(
-      old_length=changes.new_length,
-      start=edit.start,
-      end=edit.end,
-      text=edit.text,
-    )
-    changes = try! changes.compose(step)
   }
   self.composed = Some(changes)
   changes
@@ -118,7 +133,7 @@ pub struct Editor {
 }
 
 ///|
-pub fn Editor::new(writer : String) -> Editor raise TextError {
+pub fn Editor::Editor(writer : String) -> Editor raise TextError {
   let state = TextState::new(writer)
   {
     state,
@@ -185,7 +200,7 @@ fn Editor::invalidate_session(self : Editor, error : EditError) -> Edit {
 fn Editor::change(
   self : Editor,
   origin : UpdateOrigin,
-  action : (Int32) -> SyncReport? raise EditError,
+  action : () -> SyncReport? raise EditError,
 ) -> Edit {
   if !self.available {
     return Invalidated(Unavailable)
@@ -201,7 +216,7 @@ fn Editor::change(
         Engine(TextError::from_document_error(error, () => self.state.len())),
       )
   }
-  let result = Ok(action(before_len)) catch { error => Err(error) }
+  let result = Ok(action()) catch { error => Err(error) }
   let changes = self.state.inner.finish_text_change()
   let after = self.version()
   match (changes, result) {
@@ -216,11 +231,7 @@ fn Editor::change(
         origin,
         sync_report,
         composed: None,
-        changes: changes.map(edit => {
-          start: edit.start,
-          end: edit.end,
-          text: edit.text,
-        }),
+        changes,
       })
     }
     _ => {
@@ -337,10 +348,10 @@ fn Editor::edit_with(
         Engine(TextError::from_document_error(error, () => self.state.len())),
       )
   }
-  self.change(Local(label), _ => {
+  self.change(Local(label), () => {
     let items : Array[@undo.UndoItem] = []
-    for i = plans.length() - 1; i >= 0; i = i - 1 {
-      let (start, end, text) = plans[i]
+    for plan in plans.rev_iter() {
+      let (start, end, text) = plan
       if undo is NoHistory {
         self.state.replace_range(Range::from_ints(start, end), text) catch {
           error => raise Engine(error)
@@ -368,7 +379,7 @@ fn Editor::edit_with(
 
 ///|
 pub fn Editor::undo(self : Editor) -> Edit {
-  self.change(Undo, _ => {
+  self.change(Undo, () => {
     ignore(self.undo_history.undo(self.state)) catch {
       error => raise Undo(error)
     }
@@ -379,7 +390,7 @@ pub fn Editor::undo(self : Editor) -> Edit {
 
 ///|
 pub fn Editor::redo(self : Editor) -> Edit {
-  self.change(Redo, _ => {
+  self.change(Redo, () => {
     ignore(self.undo_history.redo(self.state)) catch {
       error => raise Undo(error)
     }
@@ -396,7 +407,7 @@ pub fn Editor::receive(self : Editor, message : SyncMessage) -> Edit {
     return Invalidated(Unavailable)
   }
   let admission = self.accept_remote(message)
-  self.change(Remote, _ => {
+  self.change(Remote, () => {
     self.state.inner.advance_projection() catch {
       error =>
         raise Engine(
@@ -414,7 +425,7 @@ pub fn Editor::receive(self : Editor, message : SyncMessage) -> Edit {
 /// Explicitly publish accepted history, preserving EGW selective undo.
 /// A native textarea host must not call this during its editing session.
 pub fn Editor::advance_view(self : Editor) -> Edit {
-  self.change(Remote, _ => {
+  self.change(Remote, () => {
     self.state.inner.advance_projection() catch {
       error =>
         raise Engine(
