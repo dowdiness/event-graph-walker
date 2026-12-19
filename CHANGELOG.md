@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking changes
+
+- Adopt `dowdiness/text_change@0.2.0` and remove the local `text/change_set.mbt`
+  implementation. Replace `@text.Utf16Edit` with `@text_change.Edit`,
+  `@text.ChangeSet` with `@text_change.ChangeSet`, `@text.ChangeSection` with
+  `@text_change.Section`, and `@text.ChangeError` with
+  `@text_change.ChangeError`.
+- Replace `@text.Editor::new(writer)` with the MoonBit 1.0 custom constructor
+  `@text.Editor(writer)`.
+- Remove redundant `EditError::ReversedRange` and `EditError::InvalidText`
+  variants; range and UTF-16 validation errors are now unified under
+  `EditError::InvalidChange(@text_change.ChangeError)` (`OutOfBounds` and
+  `InvalidText`).
+
 ### Changed
 
 - Target MoonBit compiler/core `1.0.0-rc1+3c0520448` in CI and migrate
