@@ -8,6 +8,7 @@ import {
   "dowdiness/event-graph-walker/history",
   "dowdiness/event-graph-walker/sync",
   "dowdiness/event-graph-walker/undo",
+  "dowdiness/text_change",
   "moonbitlang/core/bench",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/debug",

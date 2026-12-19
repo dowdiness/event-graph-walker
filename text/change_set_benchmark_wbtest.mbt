@@ -1,7 +1,7 @@
 ///|
 /// Isolate first derivation from CRDT setup and the cached subsequent read.
 fn bench_change_set(b : @bench.T, payload : Int32, count : Int32) -> Unit {
-  let edits : Array[Utf16Edit] = [
+  let edits : Array[@text_change.Edit] = [
     { start: 0, end: 0, text: "a".repeat(payload), },
   ]
   for i in 0..<count {
@@ -40,12 +40,12 @@ fn bench_actual_change_set(b : @bench.T, count : Int32, remote : Bool) -> Unit {
     abort("seed receive failed")
   }
   let base = editor.version()
-  let parts : Array[ChangeSection] = []
+  let parts : Array[@text_change.Section] = []
   for _ in 0..<count {
     parts.push(Replace(1, "x"))
     parts.push(Keep(2000 / count - 1))
   }
-  let input = try! ChangeSet::new(parts[:])
+  let input = try! @text_change.ChangeSet::from_sections(parts[:])
   guard editor.edit_many(base, input) is Applied(applied) else {
     abort("edit_many failed")
   }
@@ -105,7 +105,7 @@ test "change_set first derivation: 1000 inserts" (b : @bench.T) {
 test "change_set first derivation: 1000 disjoint descending replacements" (
   b : @bench.T,
 ) {
-  let edits : Array[Utf16Edit] = []
+  let edits : Array[@text_change.Edit] = []
   for i = 999; i >= 0; i = i - 1 {
     edits.push({ start: i * 2, end: i * 2 + 1, text: "x", })
   }

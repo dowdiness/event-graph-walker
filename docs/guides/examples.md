@@ -61,19 +61,19 @@ let seed = editor.edit(editor.version(), {
   start: 0, end: 0, text: "hello world",
 }, undo=NoHistory)
 guard seed is Applied(_) else { abort("seed rejected") }
-let bold = @text.ChangeSet::new([
+let bold = @text_change.ChangeSet::from_sections([
   Replace(0, "**"), Keep(5), Replace(0, "**"), Keep(6),
 ])
 let result = editor.edit_many(editor.version(), bold, label="mark.add")
 // One undo removes both delimiters, restoring "hello world".
 ```
 
-`ChangeSet::new` copies and normalizes its input: adjacent keeps and adjacent
+`@text_change.ChangeSet::from_sections` copies and normalizes its input: adjacent keeps and adjacent
 replacements merge; zero-length keeps and empty replacements disappear. It
 rejects negative/overflowing lengths and malformed inserted UTF-16 before a
 request reaches the editor. `edit_many` checks the version first, then base
 length, then all replacement boundaries against the document. Length mismatch
-is `InvalidChange(LengthMismatch)`, not `StaleVersion`. All replacements are
+is `InvalidChange(LengthMismatch(..))`, not `StaleVersion`. All replacements are
 validated before applying any, then applied right-to-left inside one publication
 boundary. It never invokes the public single-edit method in a loop.
 

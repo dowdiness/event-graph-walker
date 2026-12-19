@@ -2,13 +2,6 @@
 /// No independently maintained text mirror or position index lives here.
 
 ///|
-pub(all) struct Utf16Edit {
-  start : Int32
-  end : Int32
-  text : String
-}
-
-///|
 pub struct TextSnapshot {
   version : Version
   text : String
@@ -22,18 +15,18 @@ pub struct TextUpdate {
   before_len : Int32
   origin : UpdateOrigin
   sync_report : SyncReport?
-  priv changes : Array[Utf16Edit]
-  priv mut composed : ChangeSet?
+  priv changes : Array[@text_change.Edit]
+  priv mut composed : @text_change.ChangeSet?
 }
 
 ///|
-pub fn TextUpdate::edits(self : TextUpdate) -> ArrayView[Utf16Edit] {
+pub fn TextUpdate::edits(self : TextUpdate) -> ArrayView[@text_change.Edit] {
   self.changes[:]
 }
 
 ///|
 /// Derived lazily from the applied sequential edits, never from a snapshot diff.
-pub fn TextUpdate::change_set(self : TextUpdate) -> ChangeSet {
+pub fn TextUpdate::change_set(self : TextUpdate) -> @text_change.ChangeSet {
   if self.composed is Some(changes) {
     return changes
   }
@@ -50,7 +43,7 @@ pub fn TextUpdate::change_set(self : TextUpdate) -> ChangeSet {
     boundary = edit.start
   }
   if descending {
-    let sections : Array[ChangeSection] = []
+    let sections : Array[@text_change.Section] = []
     let mut position = 0
     for i = self.changes.length() - 1; i >= 0; i = i - 1 {
       let edit = self.changes[i]
@@ -59,16 +52,16 @@ pub fn TextUpdate::change_set(self : TextUpdate) -> ChangeSet {
       position = edit.end
     }
     sections.push(Keep(self.before_len - position))
-    let changes = try! normalize_sections(sections[:], validate_text=false)
+    let changes = try! @text_change.ChangeSet::from_sections(sections[:])
     self.composed = Some(changes)
     return changes
   }
-  let mut changes = try! ChangeSet::new([Keep(self.before_len)])
+  let mut changes = try! @text_change.ChangeSet::empty(self.before_len)
   for edit in self.changes {
-    let step = try! ChangeSet::new([
+    let step = try! @text_change.ChangeSet::from_sections([
       Keep(edit.start),
       Replace(edit.end - edit.start, edit.text),
-      Keep(changes.new_length() - edit.end),
+      Keep(changes.new_length - edit.end),
     ])
     changes = try! changes.compose(step)
   }
@@ -97,7 +90,7 @@ pub(all) enum UndoPolicy {
 pub(all) suberror EditError {
   ReversedRange
   InvalidText
-  InvalidChange(ChangeError)
+  InvalidChange(@text_change.ChangeError)
   StaleVersion
   Unavailable
   Engine(TextError)
@@ -244,7 +237,7 @@ fn Editor::change(
 pub fn Editor::edit(
   self : Editor,
   expected : Version,
-  edit : Utf16Edit,
+  edit : @text_change.Edit,
   undo~ : UndoPolicy = NewGroup,
   label? : String,
 ) -> Edit {
@@ -282,7 +275,7 @@ pub fn Editor::edit(
           )
         }
       }
-      let changes = ChangeSet::new([
+      let changes = @text_change.ChangeSet::from_sections([
         Keep(edit.start),
         Replace(edit.end - edit.start, edit.text),
         Keep(length - edit.end),
@@ -302,7 +295,7 @@ pub fn Editor::edit(
 pub fn Editor::edit_many(
   self : Editor,
   base : Version,
-  changes : ChangeSet,
+  changes : @text_change.ChangeSet,
   undo~ : UndoPolicy = NewGroup,
   label? : String,
 ) -> Edit {
@@ -313,7 +306,7 @@ pub fn Editor::edit_many(
 fn Editor::edit_with(
   self : Editor,
   expected : Version,
-  build : (Int32) -> Result[ChangeSet, Edit],
+  build : (Int32) -> Result[@text_change.ChangeSet, Edit],
   undo : UndoPolicy,
   label : String?,
 ) -> Edit {
@@ -330,11 +323,15 @@ fn Editor::edit_with(
       Ok(changes) => changes
       Err(outcome) => return outcome
     }
-    if changes.length() != length {
-      return Rejected(InvalidChange(LengthMismatch))
+    if changes.old_length != length {
+      return Rejected(
+        InvalidChange(
+          LengthMismatch(expected=length, actual=changes.old_length),
+        ),
+      )
     }
     let mut position = 0
-    for section in changes.sections() {
+    for section in changes.sections {
       match section {
         Keep(n) => position += n
         Replace(n, text) => {

@@ -5,26 +5,17 @@ import {
   "dowdiness/event-graph-walker/history",
   "dowdiness/event-graph-walker/sync",
   "dowdiness/event-graph-walker/undo",
+  "dowdiness/text_change",
   "moonbitlang/core/debug",
 }
 
 // Values
 
 // Errors
-#derive(Eq)
-pub(all) suberror ChangeError {
-  LengthMismatch
-  InvalidLength
-  InvalidBoundary(offset~ : Int32)
-  InvalidText
-}
-pub fn ChangeError::equal(Self, Self) -> Bool
-pub fn ChangeError::not_equal(Self, Self) -> Bool
-
 pub(all) suberror EditError {
   ReversedRange
   InvalidText
-  InvalidChange(ChangeError)
+  InvalidChange(@text_change.ChangeError)
   StaleVersion
   Unavailable
   Engine(TextError)
@@ -54,28 +45,6 @@ pub struct Admission {
   result : Result[SyncReport, TextError]
 }
 
-#derive(Eq, @debug.Debug)
-pub(all) enum ChangeSection {
-  Keep(Int32)
-  Replace(Int32, String)
-}
-pub fn ChangeSection::equal(Self, Self) -> Bool
-pub fn ChangeSection::not_equal(Self, Self) -> Bool
-pub fn ChangeSection::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub struct ChangeSet {
-  // private fields
-}
-pub fn ChangeSet::compose(Self, Self) -> Self raise ChangeError
-pub fn ChangeSet::equal(Self, Self) -> Bool
-pub fn ChangeSet::length(Self) -> Int32
-pub fn ChangeSet::new(ArrayView[ChangeSection]) -> Self raise ChangeError
-pub fn ChangeSet::new_length(Self) -> Int32
-pub fn ChangeSet::not_equal(Self, Self) -> Bool
-pub fn ChangeSet::sections(Self) -> ArrayView[ChangeSection]
-pub fn ChangeSet::to_repr(Self) -> @debug.Repr
-
 pub(all) enum Edit {
   Applied(TextUpdate)
   Rejected(EditError)
@@ -89,8 +58,8 @@ pub fn Editor::accept_remote(Self, SyncMessage) -> Admission
 pub fn Editor::advance_view(Self) -> Edit
 pub fn Editor::can_redo(Self) -> Bool
 pub fn Editor::can_undo(Self) -> Bool
-pub fn Editor::edit(Self, Version, Utf16Edit, undo? : UndoPolicy, label? : String) -> Edit
-pub fn Editor::edit_many(Self, Version, ChangeSet, undo? : UndoPolicy, label? : String) -> Edit
+pub fn Editor::edit(Self, Version, @text_change.Edit, undo? : UndoPolicy, label? : String) -> Edit
+pub fn Editor::edit_many(Self, Version, @text_change.ChangeSet, undo? : UndoPolicy, label? : String) -> Edit
 pub fn Editor::export_since(Self, Version) -> SyncMessage raise TextError
 pub fn Editor::history_version(Self) -> Version
 pub fn Editor::new(String) -> Self raise TextError
@@ -208,8 +177,8 @@ pub struct TextUpdate {
   sync_report : SyncReport?
   // private fields
 }
-pub fn TextUpdate::change_set(Self) -> ChangeSet
-pub fn TextUpdate::edits(Self) -> ArrayView[Utf16Edit]
+pub fn TextUpdate::change_set(Self) -> @text_change.ChangeSet
+pub fn TextUpdate::edits(Self) -> ArrayView[@text_change.Edit]
 
 pub(all) struct TextView {
   // private fields
@@ -240,12 +209,6 @@ pub(all) enum UpdateOrigin {
 pub fn UpdateOrigin::equal(Self, Self) -> Bool
 pub fn UpdateOrigin::not_equal(Self, Self) -> Bool
 pub fn UpdateOrigin::to_repr(Self) -> @debug.Repr
-
-pub(all) struct Utf16Edit {
-  start : Int32
-  end : Int32
-  text : String
-}
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) struct Version {

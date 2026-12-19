@@ -135,7 +135,7 @@ test "TextUpdate derivation agrees with replay for descending overlapping and as
               }
               let result = StringBuilder()
               let mut position = 0
-              for section in update.change_set().sections() {
+              for section in update.change_set().sections {
                 match section {
                   Keep(n) => {
                     result.write_string(
