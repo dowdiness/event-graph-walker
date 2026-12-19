@@ -4,5 +4,5 @@ version = "0.0.0"
 
 import {
   "dowdiness/event-graph-walker@0.11.0",
-  "dowdiness/text_change@0.1.1",
+  "dowdiness/text_change@0.2.0",
 }

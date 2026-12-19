@@ -8,7 +8,7 @@ import {
   "dowdiness/rle@0.4.0",
   "dowdiness/order-tree@0.3.0",
   "dowdiness/alga@0.5.0",
-  "dowdiness/text_change@0.1.1",
+  "dowdiness/text_change@0.2.0",
   "moonbitlang/x@0.5.7",
 }
 

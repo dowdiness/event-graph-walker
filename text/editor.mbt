@@ -331,7 +331,7 @@ fn Editor::edit_with(
       )
     }
     let mut position = 0
-    for section in changes.sections {
+    for section in changes.sections() {
       match section {
         Keep(n) => position += n
         Replace(n, text) => {

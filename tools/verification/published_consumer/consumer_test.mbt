@@ -3,7 +3,7 @@ fn apply_changes(before : String, changes : @text_change.ChangeSet) -> String ra
   assert_eq(changes.old_length, before.length())
   let result = StringBuilder()
   let mut offset = 0
-  for section in changes.sections {
+  for section in changes.sections() {
     match section {
       Keep(n) => {
         result.write_string(before[offset:offset + n].to_owned())
