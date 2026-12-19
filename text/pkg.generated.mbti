@@ -13,8 +13,6 @@ import {
 
 // Errors
 pub(all) suberror EditError {
-  ReversedRange
-  InvalidText
   InvalidChange(@text_change.ChangeError)
   StaleVersion
   Unavailable
