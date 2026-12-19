@@ -17,8 +17,8 @@ fn apply_editor_update(
 
 ///|
 test "Editor owns Unicode coordinates and publishes edits for local undo and remote changes" {
-  let alice = @text.Editor::new("alice")
-  let bob = @text.Editor::new("bob")
+  let alice = @text.Editor("alice")
+  let bob = @text.Editor("bob")
   let seed = "# 日🙂本 é 👩‍💻\n"
   let (text, initial) = apply_editor_update(
     "",
@@ -57,7 +57,7 @@ test "Editor owns Unicode coordinates and publishes edits for local undo and rem
 
 ///|
 test "Editor rejects invalid and stale UTF16 ranges without changing text version or undo" {
-  let editor = @text.Editor::new("writer")
+  let editor = @text.Editor("writer")
   ignore(
     apply_editor_update(
       "",
@@ -121,7 +121,7 @@ test "Editor rejects invalid and stale UTF16 ranges without changing text versio
 
 ///|
 test "Editor batches a large paste and reverse-order undo into range edits" {
-  let editor = @text.Editor::new("writer")
+  let editor = @text.Editor("writer")
   let builder = StringBuilder()
   for _ in 0..<1000 {
     builder.write_string("漢🙂")
@@ -143,8 +143,8 @@ test "Editor batches a large paste and reverse-order undo into range edits" {
 
 ///|
 test "Editor remote batches preserve disjoint deletes and following Unicode insertions" {
-  let writer = @text.Editor::new("writer")
-  let reader = @text.Editor::new("reader")
+  let writer = @text.Editor("writer")
+  let reader = @text.Editor("reader")
   ignore(
     apply_editor_update(
       "",
@@ -193,8 +193,8 @@ test "Editor remote batches preserve disjoint deletes and following Unicode inse
 
 ///|
 test "Editor drains pending changes and treats duplicate delivery as an empty update" {
-  let alice = @text.Editor::new("alice")
-  let bob = @text.Editor::new("bob")
+  let alice = @text.Editor("alice")
+  let bob = @text.Editor("bob")
   ignore(
     apply_editor_update(
       "",
@@ -240,7 +240,7 @@ test "Editor drains pending changes and treats duplicate delivery as an empty up
 
 ///|
 test "Editor range updates agree with independent scalar string edits across Unicode boundaries" {
-  let editor = @text.Editor::new("unicode")
+  let editor = @text.Editor("unicode")
   let mut expected = ""
   let texts = [
     "日本語", "🙂", "é", "👩‍💻", "\n# 見出し\n", "", "abc",
@@ -275,8 +275,8 @@ test "Editor range updates agree with independent scalar string edits across Uni
 
 ///|
 test "Editor batch normalizes updates and undoes all spans across a remote edit" {
-  let a = @text.Editor::new("batch-a")
-  let b = @text.Editor::new("batch-b")
+  let a = @text.Editor("batch-a")
+  let b = @text.Editor("batch-b")
   let base = "a🙂bc漢de"
   ignore(
     apply_editor_update(
@@ -333,7 +333,7 @@ test "Editor batch normalizes updates and undoes all spans across a remote edit"
 
 ///|
 test "Editor batch validates all boundaries before mutation and preserves redo on rejection" {
-  let editor = @text.Editor::new("validation")
+  let editor = @text.Editor("validation")
   ignore(
     apply_editor_update(
       "",
@@ -414,7 +414,7 @@ test "Editor explicit joins and barriers do not depend on time" {
     barrier in [
       "none", "remote", "duplicate", "pending", "undo", "redo", "no-history",
     ] {
-    let editor = @text.Editor::new("joins")
+    let editor = @text.Editor("joins")
     ignore(
       apply_editor_update(
         "",
@@ -438,7 +438,7 @@ test "Editor explicit joins and barriers do not depend on time" {
     let mut before = "[A]"
     match barrier {
       "pending" => {
-        let peer = @text.Editor::new("pending-peer")
+        let peer = @text.Editor("pending-peer")
         ignore(peer.edit(peer.version(), { start: 0, end: 0, text: "p", }))
         let v = peer.version()
         ignore(peer.edit(v, { start: 1, end: 1, text: "q", }))
@@ -450,7 +450,7 @@ test "Editor explicit joins and barriers do not depend on time" {
         assert_eq(update.sync_report.unwrap().pending_operations(), 1)
       }
       "remote" => {
-        let peer = @text.Editor::new("peer")
+        let peer = @text.Editor("peer")
         ignore(
           apply_editor_update(
             "",
@@ -543,8 +543,8 @@ test "Editor explicit joins and barriers do not depend on time" {
 ///|
 test "Editor joined edits on the same target survive repeated undo redo and sync" {
   for replacement in ["", "🙂"] {
-    let editor = @text.Editor::new("joined-writer")
-    let peer = @text.Editor::new("joined-reader")
+    let editor = @text.Editor("joined-writer")
+    let peer = @text.Editor("joined-reader")
     let (inserted, _) = apply_editor_update(
       "",
       editor.edit(editor.version(), { start: 0, end: 0, text: "a", }),
@@ -582,7 +582,7 @@ test "Editor joined edits on the same target survive repeated undo redo and sync
 
 ///|
 test "Editor empty updates and NoHistory preserve redo without recording groups" {
-  let editor = @text.Editor::new("preserve-redo")
+  let editor = @text.Editor("preserve-redo")
   ignore(
     apply_editor_update(
       "",
@@ -631,8 +631,8 @@ test "Editor empty updates and NoHistory preserve redo without recording groups"
 
 ///|
 test "deferred admission preserves the editing cut and converges after local edits" {
-  let a = @text.Editor::new("a")
-  let b = @text.Editor::new("b")
+  let a = @text.Editor("a")
+  let b = @text.Editor("b")
   ignore(
     apply_editor_update(
       "",
@@ -680,9 +680,9 @@ test "deferred admission preserves the editing cut and converges after local edi
 ///|
 test "pinned edits match an independent writer that receives nothing until integration" {
   for trial in 0..<12 {
-    let pinned = @text.Editor::new("writer")
-    let independent = @text.Editor::new("writer")
-    let peer = @text.Editor::new("peer")
+    let pinned = @text.Editor("writer")
+    let independent = @text.Editor("writer")
+    let peer = @text.Editor("peer")
     let seed = "abc\n日本"
     for editor in [pinned, independent] {
       assert_true(
@@ -733,8 +733,8 @@ test "pinned edits match an independent writer that receives nothing until integ
 
 ///|
 test "undo and redo stay on the displayed branch during hidden admission" {
-  let a = @text.Editor::new("a")
-  let b = @text.Editor::new("b")
+  let a = @text.Editor("a")
+  let b = @text.Editor("b")
   assert_true(
     a.edit(a.version(), { start: 0, end: 0, text: "abc", }, undo=NoHistory)
     is Applied(_),
@@ -757,8 +757,8 @@ test "undo and redo stay on the displayed branch during hidden admission" {
 
 ///|
 test "deferred admission retains missing dependencies without changing input version" {
-  let a = @text.Editor::new("a")
-  let b = @text.Editor::new("b")
+  let a = @text.Editor("a")
+  let b = @text.Editor("b")
   assert_true(
     b.edit(b.version(), { start: 0, end: 0, text: "x", }, undo=NoHistory)
     is Applied(_),
@@ -788,8 +788,8 @@ test "deferred admission retains missing dependencies without changing input ver
 
 ///|
 test "explicit advance preserves selective undo and receive works after hidden admission" {
-  let a = @text.Editor::new("a")
-  let b = @text.Editor::new("b")
+  let a = @text.Editor("a")
+  let b = @text.Editor("b")
   assert_true(
     a.edit(a.version(), { start: 0, end: 0, text: "ab", }, undo=NoHistory)
     is Applied(_),
@@ -823,9 +823,9 @@ test "explicit advance preserves selective undo and receive works after hidden a
 
 ///|
 test "same text with different accepted history still advances the view version" {
-  let a = @text.Editor::new("a")
-  let b = @text.Editor::new("z-parent")
-  let child = @text.Editor::new("a-child")
+  let a = @text.Editor("a")
+  let b = @text.Editor("z-parent")
+  let child = @text.Editor("a-child")
   let initial = a.version()
   assert_true(
     b.edit(b.version(), { start: 0, end: 0, text: "x", }) is Applied(_),

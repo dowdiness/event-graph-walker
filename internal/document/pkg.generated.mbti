@@ -10,6 +10,7 @@ import {
   "dowdiness/event-graph-walker/internal/oplog",
   "dowdiness/order-tree",
   "dowdiness/rle",
+  "dowdiness/text_change",
   "moonbitlang/core/debug",
 }
 
@@ -55,7 +56,7 @@ pub fn Document::delete_by_lv(Self, Int32) -> @core.Op raise DocumentError
 pub fn Document::delete_if_visible(Self, Int32) -> TargetEditResult raise DocumentError
 pub fn Document::delete_range(Self, Int32, Int32) -> Unit raise DocumentError
 pub fn Document::diff_and_collect(Self, @core.Frontier, @core.Frontier) -> (Array[@core.Op], Array[@core.Op])
-pub fn Document::finish_text_change(Self) -> Array[VisibleTextEdit]?
+pub fn Document::finish_text_change(Self) -> Array[@text_change.Edit]?
 pub fn Document::from_closed_history_experimental(String, @oplog.ClosedHistory) -> Self raise DocumentError
 pub fn Document::get_all_ops(Self) -> Array[@core.Op]
 pub fn Document::get_all_runs(Self) -> Array[@core.OpRun]
@@ -125,12 +126,6 @@ pub impl @rle.HasLength for VisibleRun
 pub impl @rle.Mergeable for VisibleRun
 pub impl @rle.Sliceable for VisibleRun
 pub impl @rle.Spanning for VisibleRun
-
-pub(all) struct VisibleTextEdit {
-  start : Int32
-  end : Int32
-  text : String
-}
 
 // Type aliases
 

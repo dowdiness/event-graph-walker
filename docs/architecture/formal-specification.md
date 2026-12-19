@@ -1145,7 +1145,7 @@ Deleting from an empty editor does not crash.
 
 ```
 forall agent:
-  let editor = Editor::new(agent)
+  let editor = Editor(agent)
   editor.delete()  // returns false, no crash
 ```
 
@@ -1156,7 +1156,7 @@ Backspacing from an empty editor does not crash.
 
 ```
 forall agent:
-  let editor = Editor::new(agent)
+  let editor = Editor(agent)
   editor.backspace()  // returns false, no crash
 ```
 
@@ -1167,7 +1167,7 @@ Inserting text and deleting all characters returns to empty.
 
 ```
 forall text:
-  let editor = Editor::new(agent)
+  let editor = Editor(agent)
   editor.insert(text)
   delete_all(editor)
   editor.get_text() == ""
@@ -1200,7 +1200,7 @@ Multiple inserts accumulate total length.
 
 ```
 forall texts:
-  let editor = Editor::new(agent)
+  let editor = Editor(agent)
   for text in texts: editor.insert(text)
   editor.get_text().length() == sum(text.length() for text in texts)
 ```

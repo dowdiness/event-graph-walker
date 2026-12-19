@@ -51,7 +51,7 @@ test "packaged ChangeSet composes edits inside inserted UTF16 text" {
 
 ///|
 test "packaged Editor supports UTF16 edits, wire roundtrip, and explicit Undo ownership" {
-  let alice = @text.Editor::new("alice")
+  let alice = @text.Editor("alice")
   assert_eq(
     replay(
       "",
@@ -71,7 +71,7 @@ test "packaged Editor supports UTF16 edits, wire roundtrip, and explicit Undo ow
     alice.edit(before, { start: 0, end: 0, text: "stale", })
     is Rejected(@text.EditError::StaleVersion),
   )
-  let bob = @text.Editor::new("bob")
+  let bob = @text.Editor("bob")
   let packet = alice.export_since(@text.Version::empty()).to_json_string()
   let decoded = @text.SyncMessage::from_json_string(packet)
   assert_eq(replay("", bob.receive(decoded)), "日語本")
