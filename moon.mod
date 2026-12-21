@@ -1,6 +1,6 @@
 name = "dowdiness/event-graph-walker"
 
-version = "0.12.0"
+version = "0.13.0"
 
 import {
   "moonbitlang/quickcheck@0.15.1",
