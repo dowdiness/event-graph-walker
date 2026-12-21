@@ -93,6 +93,7 @@ fn ProjectionWorkspace::project_all(
               changes.delete(
                 indexed.utf16_at(position),
                 indexed.utf16_at(position + 1),
+                tree.get(lv).unwrap().content,
               )
             None => ()
           }

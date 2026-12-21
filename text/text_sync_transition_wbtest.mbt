@@ -438,3 +438,28 @@ test "snapshot-required publication still reports admission" {
   assert_true(transition.publication() is SnapshotRequired)
   assert_eq((try! transition.report()).applied_operations(), 2)
 }
+
+///|
+/// Hiding and re-showing the same text in one message restores it exactly,
+/// so the published change is empty rather than an identity replacement.
+test "transition exact delete then restore publishes an empty change" {
+  let source = try! TextState::new("transition-restore-source")
+  let source_undo = @undo.UndoManager::new("transition-restore-source")
+  try! source.insert(Pos::at(0), "A😀b")
+  let (receiver, receiver_version) = synced_receiver(
+    source, "transition-restore-receiver",
+  )
+  try! source.delete_and_record(Pos::at(1), source_undo, timestamp_ms=0)
+  assert_true(try! source_undo.undo(source))
+  assert_eq(try! source.text(), "A😀b")
+
+  let transition = try! receiver
+    .sync()
+    .apply_transition(try! source.sync().export_since(receiver_version))
+
+  assert_eq(
+    exact_transition_change(transition),
+    try! @text_change.ChangeSet::empty(4),
+  )
+  assert_eq(try! receiver.text(), "A😀b")
+}

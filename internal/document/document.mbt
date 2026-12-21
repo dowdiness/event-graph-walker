@@ -418,6 +418,7 @@ pub fn Document::delete(
       changes.delete(
         self.indexed_state.utf16_at(position),
         self.indexed_state.utf16_at(position + 1),
+        self.tree.get(@fugue.Lv(target_lv)).unwrap().content,
       )
     None => ()
   }
@@ -478,11 +479,10 @@ pub fn Document::delete_range(
     // projection so a post-commit failure leaves the projection unavailable.
     self.project_local_target(op, record=false)
     match self.text_changes {
-      Some(changes) if changes.valid =>
-        changes.delete(
-          utf16_start,
-          utf16_start + self.tree.get(@fugue.Lv(lv)).unwrap().content.length(),
-        )
+      Some(changes) if changes.valid => {
+        let text = self.tree.get(@fugue.Lv(lv)).unwrap().content
+        changes.delete(utf16_start, utf16_start + text.length(), text)
+      }
       _ => ()
     }
   }
@@ -821,6 +821,7 @@ fn Document::project_local_target(
               changes.delete(
                 indexed.utf16_at(position),
                 indexed.utf16_at(position + 1),
+                self.tree.get(lv).unwrap().content,
               )
             None => ()
           }

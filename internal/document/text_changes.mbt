@@ -8,6 +8,10 @@ priv struct PendingTextEdit {
   mut rest : StringBuilder?
   prepended : Array[String]
   mut inserted_length : Int32
+  // Deleted text, so a hunk that restores exactly what it removed (a hide
+  // and re-show in one change) publishes nothing.
+  deleted_before : Array[String]
+  deleted_after : Array[String]
 }
 
 ///|
@@ -68,11 +72,27 @@ fn TextChangeCollector::flush(self : TextChangeCollector) -> Unit {
         }
         builder.to_string()
       }
-      self.edits.push({ start: edit.start, end: edit.end, text, })
+      if !(edit.inserted_length > 0 &&
+        edit.inserted_length == edit.end - edit.start &&
+        text == edit.deleted_text()) {
+        self.edits.push({ start: edit.start, end: edit.end, text, })
+      }
     }
     None => ()
   }
   self.pending = None
+}
+
+///|
+fn PendingTextEdit::deleted_text(self : PendingTextEdit) -> String {
+  let builder = StringBuilder(capacity=self.end - self.start)
+  for chunk in self.deleted_before.rev_iter() {
+    builder.write_string(chunk)
+  }
+  for chunk in self.deleted_after {
+    builder.write_string(chunk)
+  }
+  builder.to_string()
 }
 
 ///|
@@ -113,6 +133,8 @@ fn TextChangeCollector::insert(
         rest: None,
         prepended: [],
         inserted_length: text.length(),
+        deleted_before: [],
+        deleted_after: [],
       })
     }
   }
@@ -123,12 +145,17 @@ fn TextChangeCollector::delete(
   self : TextChangeCollector,
   start : Int32,
   end : Int32,
+  text : String,
 ) -> Unit {
   match self.pending {
-    Some(edit) if edit.inserted_length == 0 && start == edit.start =>
+    Some(edit) if edit.inserted_length == 0 && start == edit.start => {
       edit.end += end - start
-    Some(edit) if edit.inserted_length == 0 && end == edit.start =>
+      edit.deleted_after.push(text)
+    }
+    Some(edit) if edit.inserted_length == 0 && end == edit.start => {
       edit.start = start
+      edit.deleted_before.push(text)
+    }
     _ => {
       self.flush()
       self.pending = Some({
@@ -138,6 +165,8 @@ fn TextChangeCollector::delete(
         rest: None,
         prepended: [],
         inserted_length: 0,
+        deleted_before: [],
+        deleted_after: [text],
       })
     }
   }
