@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Target MoonBit compiler/core `1.0.0-rc2+ca74ebe6d` in CI, `.agents/setup`
+  and the contributor docs.
+
+### Fixed
+
+- The container document rejection tests assert the raised `DocumentError`
+  variant instead of relying on `test "panic ..."`, which MoonBit rc2 no longer
+  satisfies with a raised error.
+
 ## [0.12.0] - 2026-12-21
 
 ### Breaking changes
