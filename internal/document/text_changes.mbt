@@ -39,18 +39,6 @@ fn TextChangeCollector::finish(
 }
 
 ///|
-/// Append an already-finished sequential stream after this one.
-fn TextChangeCollector::append_finished(
-  self : TextChangeCollector,
-  edits : Array[@text_change.Edit],
-) -> Unit {
-  self.flush()
-  for edit in edits {
-    self.edits.push(edit)
-  }
-}
-
-///|
 fn TextChangeCollector::flush(self : TextChangeCollector) -> Unit {
   match self.pending {
     Some(edit) => {

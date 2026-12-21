@@ -272,6 +272,11 @@ fn ProjectionWorkspace::commit_and_project(
   doc : Document,
   action : @oplog.ApplyChanges,
 ) -> DocumentChanges raise DocumentError {
+  // The publication is this change's only edit stream; an open editor text
+  // change could not observe it.
+  if doc.text_changes is Some(_) {
+    abort("structural changes applied inside an open text change")
+  }
   let detached = doc.indexed_state.take_cache()
   doc.observe_apply_changes()
   let outcome = doc.apply_changes_for_document(action) catch {
@@ -286,18 +291,11 @@ fn ProjectionWorkspace::commit_and_project(
     Exact(old_length~) => {
       // Exact settlement always leaves its own collector valid.
       let edits = changes.finish().unwrap()
-      match doc.text_changes {
-        Some(outer) => outer.append_finished(edits)
-        None => ()
-      }
       ProjectionPublication::Exact(
         change_set_from_sequential(old_length, edits[:]),
       )
     }
-    SnapshotRequired => {
-      doc.invalidate_text_change()
-      ProjectionPublication::SnapshotRequired
-    }
+    SnapshotRequired => ProjectionPublication::SnapshotRequired
     Unavailable(error) => ProjectionPublication::Unavailable(error)
   }
   { outcome, publication, }

@@ -208,12 +208,10 @@ test "batch projection drops buffered effects after locator invariant failure" {
   // The missing identity is not needed while buffering x/y, but the following
   // delete cannot prove its rank. All earlier effects and the detached cache
   // must be discarded, while z must still reach the authoritative tree.
-  try! doc.begin_text_change()
   doc.indexed_state.ready.unwrap().locator.items.remove(0)
   let operations = source.get_all_ops()
   let change = try! doc.apply_changes(operations[baseline_count:].to_owned())
   assert_true(change.publication is SnapshotRequired)
-  assert_true(doc.finish_text_change() is None)
   assert_true(!doc.indexed_state.is_ready())
   assert_eq(doc.tree.to_text(), "Bxyz")
   batch_assert_canonical(doc, "Bxyz")
@@ -233,7 +231,9 @@ test "text publication replays Unicode chains deletions and visibility changes" 
       let mut mirror = "A🙂漢z"
       for phase in 0..<4 {
         let before_count = source.get_all_ops().length()
-        observed.begin_text_change()
+        if !remote {
+          source.begin_text_change()
+        }
         match phase {
           0 => ignore(source.insert(2, "🚀é🦀"))
           1 =>
@@ -249,24 +249,23 @@ test "text publication replays Unicode chains deletions and visibility changes" 
           2 => ignore(source.delete_by_lv(1))
           _ => ignore(source.undelete(1))
         }
-        if remote {
-          ignore(
-            receiver.apply_changes(
-              source.get_all_ops()[before_count:].to_owned(),
-            ),
+        let changes = if remote {
+          let change = receiver.apply_changes(
+            source.get_all_ops()[before_count:].to_owned(),
           )
+          guard change.publication is Exact(changes) else {
+            fail("expected exact publication")
+          }
+          changes
+        } else {
+          guard source.finish_text_change() is Some(edits) else {
+            fail("expected exact publication")
+          }
+          change_set_from_sequential(mirror.length(), edits[:])
         }
-        guard observed.finish_text_change() is Some(edits) else {
-          fail("expected exact publication")
-        }
-        assert_true(!edits.is_empty())
-        for edit in edits {
-          assert_true(edit.start >= 0 && edit.start <= edit.end)
-          assert_true(edit.end <= mirror.length())
-          mirror = mirror[:edit.start].to_owned() +
-            edit.text +
-            mirror[edit.end:].to_owned()
-        }
+        assert_true(!changes.is_empty())
+        assert_eq(changes.old_length, mirror.length())
+        mirror = changes.apply(mirror)
         let expected = match phase {
           0 => "A🙂🚀é🦀漢z"
           2 => "A漢z"
@@ -354,7 +353,13 @@ test "text publication distinguishes cold entry from index loss and recovery dur
       _ => ()
     }
     ignore(try! source.insert(1, "x"))
-    ignore(try! doc.apply_changes(source.get_all_ops()[count:].to_owned()))
+    // The editor-owned path: admit history, then advance the open change.
+    let incoming = source.get_all_ops()[count:]
+      .iter()
+      .map(op => try! @core.StructuralOp(op))
+      .collect()
+    ignore(try! doc.admit_structural_changes(incoming[:], 100))
+    try! doc.advance_projection()
     let changes = doc.finish_text_change()
     if scenario == "cold" {
       guard changes is Some(edits) else {
