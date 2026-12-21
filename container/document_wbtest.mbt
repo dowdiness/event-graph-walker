@@ -286,71 +286,92 @@ test "Document: export ops in order" {
 
 ///|
 /// Test 13: create_node rejects missing local parent ids
-test "panic Document: create node with missing parent" {
+test "Document: create node with missing parent" {
   let doc = Document::new("alice")
-  ignore(
+  let result = Ok(
     doc.create_node(
       parent=TreeNodeId::from_inner({ agent: "missing", counter: 99, }),
     ),
-  )
+  ) catch {
+    error => Err(error)
+  }
+  assert_true(result is Err(DocumentError::ParentNotFound))
 }
 
 ///|
 /// Test 14: move_node rejects unknown targets
-test "panic Document: move missing target" {
+test "Document: move missing target" {
   let doc = Document::new("alice")
   let parent = doc.create_node(parent=root_id)
-  doc.move_node(
-    target=TreeNodeId::from_inner({ agent: "missing", counter: 99, }),
-    new_parent=parent,
-  )
+  let result = Ok(
+    doc.move_node(
+      target=TreeNodeId::from_inner({ agent: "missing", counter: 99, }),
+      new_parent=parent,
+    ),
+  ) catch {
+    error => Err(error)
+  }
+  assert_true(result is Err(DocumentError::TargetNotFound))
 }
 
 ///|
 /// Test 15: move_node rejects missing local parent ids
-test "panic Document: move to missing parent" {
+test "Document: move to missing parent" {
   let doc = Document::new("alice")
   let node = doc.create_node(parent=root_id)
-  doc.move_node(
-    target=node,
-    new_parent=TreeNodeId::from_inner({ agent: "missing", counter: 99, }),
-  )
+  let result = Ok(
+    doc.move_node(
+      target=node,
+      new_parent=TreeNodeId::from_inner({ agent: "missing", counter: 99, }),
+    ),
+  ) catch {
+    error => Err(error)
+  }
+  assert_true(result is Err(DocumentError::ParentNotFound))
 }
 
 ///|
 /// Test 16: move_node rejects cycle-forming local moves
-test "panic Document: move would create a cycle" {
+test "Document: move would create a cycle" {
   let doc = Document::new("alice")
   let parent = doc.create_node(parent=root_id)
   let child = doc.create_node(parent~)
-  doc.move_node(target=parent, new_parent=child)
+  let result = Ok(doc.move_node(target=parent, new_parent=child)) catch {
+    error => Err(error)
+  }
+  assert_true(result is Err(DocumentError::CycleDetected))
 }
 
 ///|
 /// Test 17: Empty replica_id is rejected
-test "panic Document: empty replica_id" {
-  ignore(Document::new(""))
+test "Document: empty replica_id" {
+  let result = Ok(Document::new("")) catch { error => Err(error) }
+  assert_true(result is Err(DocumentError::EmptyReplicaId))
 }
 
 ///|
 /// Test 18: create_node rejects a deleted node as parent
-test "panic Document: create node under deleted parent" {
+test "Document: create node under deleted parent" {
   let doc = Document::new("alice")
   let node = doc.create_node(parent=root_id)
   doc.delete_node(node)
-  // node is now in trash — creating a child under it should abort
-  ignore(doc.create_node(parent=node))
+  // node is now in trash, so creating a child under it is rejected
+  let result = Ok(doc.create_node(parent=node)) catch { error => Err(error) }
+  assert_true(result is Err(DocumentError::ParentNotFound))
 }
 
 ///|
 /// Test 19: move_node rejects a deleted node as new parent
-test "panic Document: move node to deleted parent" {
+test "Document: move node to deleted parent" {
   let doc = Document::new("alice")
   let a = doc.create_node(parent=root_id)
   let b = doc.create_node(parent=root_id)
   doc.delete_node(a)
-  // a is now in trash — moving b under it should abort
-  doc.move_node(target=b, new_parent=a)
+  // a is now in trash, so moving b under it is rejected
+  let result = Ok(doc.move_node(target=b, new_parent=a)) catch {
+    error => Err(error)
+  }
+  assert_true(result is Err(DocumentError::ParentNotFound))
 }
 
 ///|
