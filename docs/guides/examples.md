@@ -155,7 +155,9 @@ returning the transition. It refuses an invalidated session with
 `Internal`, before admitting anything. `export_all()`, `causal_view()` and
 `clear_undo()` complete the surface such a host needs.
 
-`SnapshotRequired` at the lower-level transition is not itself an Editor result.
+`SnapshotRequired` is never the result of an Editor method that returns `Edit`;
+only `apply_transition` hands the lower-level transition, and so that case, to
+the host.
 Editor warms projection indexes before collecting edits. Losing exact indexes
 during projection or rebuilding the projection during collection invalidates
 the collector, so Editor returns `Invalidated` rather than publishing incomplete

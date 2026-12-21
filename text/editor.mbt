@@ -382,25 +382,34 @@ pub fn Editor::apply_transition(
   message : SyncMessage,
   limits? : @sync.Limits,
 ) -> TextSyncTransition raise TextError {
+  self.settle_transition(() => {
+    let limits = match limits {
+      Some(limits) => limits
+      None => self.state.sync_limits
+    }
+    self.state.sync().apply_transition_with_limits(message, limits)
+  })
+}
+
+///|
+/// The session bookkeeping around one immediate transition `admit`.
+fn Editor::settle_transition(
+  self : Editor,
+  admit : () -> TextSyncTransition raise TextError,
+) -> TextSyncTransition raise TextError {
   if !self.available {
     raise ProjectionRecoveryRequired
   }
   if self.version() != self.history_version() {
     raise Internal(detail="apply_transition requires an integrated view")
   }
-  let limits = match limits {
-    Some(limits) => limits
-    None => self.state.sync_limits
-  }
-  let transition = self.state
-    .sync()
-    .apply_transition_with_limits(message, limits) catch {
-      ProjectionRecoveryRequired => {
-        self.reset_session(false)
-        raise ProjectionRecoveryRequired
-      }
-      error => raise error
+  let transition = admit() catch {
+    ProjectionRecoveryRequired => {
+      self.reset_session(false)
+      raise ProjectionRecoveryRequired
     }
+    error => raise error
+  }
   match transition.publication() {
     Exact(changes) => if !changes.is_empty() { self.can_join = false }
     SnapshotRequired => self.can_join = false
