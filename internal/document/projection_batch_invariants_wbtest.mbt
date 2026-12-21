@@ -1,65 +1,23 @@
 ///| Regression gates for delayed OrderTree publication inside project_all.
 
 ///|
-fn batch_assert_effect(
-  actual : ProjectionEffect,
-  expected : ProjectionEffect,
-) -> Unit raise {
-  match (actual, expected) {
-    (Insert(position=a, text=at), Insert(position=e, text=et)) => {
-      assert_eq(a, e)
-      assert_eq(at, et)
-    }
-    (Delete(start=a, end=b), Delete(start=c, end=d)) => {
-      assert_eq(a, c)
-      assert_eq(b, d)
-    }
-    _ => fail("batch projection changed the effect kind")
-  }
-}
-
-///|
-/// Reproduce the consumer contract independently of VisibleRun UTF-16 slicing.
-fn batch_replay_effects(
-  before : String,
-  effects : ArrayView[ProjectionEffect],
-) -> String raise {
-  let chars = before.to_array()
-  for effect in effects {
-    match effect {
-      Insert(position~, text~) => {
-        assert_true(position >= 0 && position <= chars.length())
-        let inserted = text.to_array()
-        assert_eq(inserted.length(), 1)
-        chars.insert(position, inserted[0])
-      }
-      Delete(start~, end~) => {
-        assert_true(start >= 0 && end <= chars.length())
-        assert_eq(end, start + 1)
-        ignore(chars.remove(start))
-      }
-    }
-  }
-  String::from_array(chars[:])
-}
-
-///|
+/// The published change must be expressed against `before` in UTF-16 code
+/// units and reproduce `after` exactly.
 fn batch_assert_exact(
   change : DocumentChanges,
   before : String,
-  expected : Array[ProjectionEffect],
+  expected : Array[@text_change.Edit],
   after : String,
 ) -> Unit raise {
   match change.publication {
-    Exact(effects) => {
-      assert_eq(effects.length(), expected.length())
-      for index = 0; index < effects.length(); index = index + 1 {
-        batch_assert_effect(effects[index], expected[index])
-      }
-      assert_eq(batch_replay_effects(before, effects), after)
+    Exact(changes) => {
+      assert_eq(changes.iter().collect(), expected)
+      assert_eq(changes.old_length, before.length())
+      assert_eq(changes.new_length, after.length())
+      assert_eq(changes.apply(before), after)
     }
     SnapshotRequired | Unavailable(_) =>
-      fail("warm valid batch must publish complete exact effects")
+      fail("warm valid batch must publish an exact change")
   }
 }
 
@@ -124,13 +82,7 @@ test "batch projection flushes an insert run before deleting inside it" {
   batch_assert_exact(
     change,
     before,
-    [
-      Insert(position=0, text="a"),
-      Insert(position=1, text="b"),
-      Insert(position=2, text="c"),
-      Insert(position=3, text="d"),
-      Delete(start=1, end=2),
-    ],
+    [{ start: 0, end: 0, text: "acd", }],
     "acd",
   )
   batch_assert_canonical(doc, "acd")
@@ -151,14 +103,7 @@ test "batch projection flushes before prepend and middle insertions" {
     batch_assert_exact(
       change,
       before,
-      [
-        Insert(position=0, text="a"),
-        Insert(position=1, text="b"),
-        Insert(position=2, text="c"),
-        Insert(position=3, text="d"),
-        Insert(position~, text="X"),
-        Insert(position=position + 1, text="Y"),
-      ],
+      [{ start: 0, end: 0, text: expected, }],
       expected,
     )
     batch_assert_canonical(doc, expected)
@@ -183,15 +128,7 @@ test "batch projection handles repeated hide show and unchanged visibility" {
   batch_assert_exact(
     change,
     before,
-    [
-      Insert(position=0, text="A"),
-      Insert(position=1, text="B"),
-      Insert(position=2, text="C"),
-      Delete(start=1, end=2),
-      Insert(position=1, text="B"),
-      Delete(start=1, end=2),
-      Insert(position=1, text="B"),
-    ],
+    [{ start: 0, end: 0, text: "ABC", }],
     "ABC",
   )
   batch_assert_canonical(doc, "ABC")
@@ -216,13 +153,7 @@ test "batch projection splits and deletes astral runs in scalar coordinates" {
   batch_assert_exact(
     change,
     before,
-    [
-      Insert(position=1, text="😀"),
-      Insert(position=2, text="🚀"),
-      Insert(position=3, text="𝄞"),
-      Insert(position=2, text="🧪"),
-      Delete(start=3, end=4),
-    ],
+    [{ start: 1, end: 1, text: "😀🧪𝄞", }],
     "L😀🧪𝄞🌱R",
   )
   batch_assert_canonical(doc, "L😀🧪𝄞🌱R")
@@ -237,7 +168,7 @@ test "batch projection consumes a pending drain larger than its incoming packet"
   let operations = source.get_all_ops()
   let doc = Document::new("batch-pending-destination")
   let pending = try! doc.apply_changes(operations[1:].to_owned())
-  assert_true(pending.publication is Exact(edits) && edits.is_empty())
+  assert_true(pending.publication is Exact(changes) && changes.is_empty())
   assert_eq(doc.pending_count(), 4)
   assert_true(doc.indexed_state.is_ready())
   let before = doc.to_text()
@@ -256,13 +187,7 @@ test "batch projection consumes a pending drain larger than its incoming packet"
   batch_assert_exact(
     change,
     before,
-    [
-      Insert(position=0, text="p"),
-      Insert(position=1, text="q"),
-      Insert(position=2, text="r"),
-      Insert(position=3, text="s"),
-      Delete(start=1, end=2),
-    ],
+    [{ start: 0, end: 0, text: "prs", }],
     "prs",
   )
   batch_assert_canonical(doc, "prs")

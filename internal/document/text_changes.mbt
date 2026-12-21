@@ -18,6 +18,35 @@ priv struct TextChangeCollector {
 }
 
 ///|
+fn TextChangeCollector::new() -> TextChangeCollector {
+  { edits: [], pending: None, valid: true, }
+}
+
+///|
+/// The sequential stream, or None once any step could not be proven exact.
+fn TextChangeCollector::finish(
+  self : TextChangeCollector,
+) -> Array[@text_change.Edit]? {
+  if !self.valid {
+    return None
+  }
+  self.flush()
+  Some(self.edits)
+}
+
+///|
+/// Append an already-finished sequential stream after this one.
+fn TextChangeCollector::append_finished(
+  self : TextChangeCollector,
+  edits : Array[@text_change.Edit],
+) -> Unit {
+  self.flush()
+  for edit in edits {
+    self.edits.push(edit)
+  }
+}
+
+///|
 fn TextChangeCollector::flush(self : TextChangeCollector) -> Unit {
   match self.pending {
     Some(edit) => {
@@ -122,7 +151,7 @@ pub fn Document::begin_text_change(self : Document) -> Unit raise DocumentError 
   if self.text_changes is Some(_) {
     abort("nested text change publication")
   }
-  self.text_changes = Some({ edits: [], pending: None, valid: true, })
+  self.text_changes = Some(TextChangeCollector::new())
 }
 
 ///|
@@ -132,11 +161,7 @@ pub fn Document::finish_text_change(
 ) -> Array[@text_change.Edit]? {
   let collector = self.text_changes.unwrap()
   self.text_changes = None
-  if !collector.valid {
-    return None
-  }
-  collector.flush()
-  Some(collector.edits)
+  collector.finish()
 }
 
 ///|

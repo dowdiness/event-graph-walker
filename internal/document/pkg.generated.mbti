@@ -105,13 +105,8 @@ pub fn MergeCache::new(@order-tree.OrderTree[VisibleRun]?, Int32, Int32) -> Self
 pub fn MergeCache::remove_at(Self, Int32) -> Unit
 pub fn MergeCache::take(Self) -> @order-tree.OrderTree[VisibleRun]?
 
-pub(all) enum ProjectionEffect {
-  Insert(position~ : Int32, text~ : String)
-  Delete(start~ : Int32, end~ : Int32)
-}
-
 pub(all) enum ProjectionPublication {
-  Exact(Array[ProjectionEffect])
+  Exact(@text_change.ChangeSet)
   SnapshotRequired
   Unavailable(DocumentError)
 }

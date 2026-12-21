@@ -150,7 +150,9 @@ test "P2.3 differential gate covers complete duplicate pending and prefixes" {
       @oplog.ApplyChangesOutcome::Succeeded(_) => fail("prefix must be partial")
     }
     match typed_result.publication {
-      Exact(edits) if edits.length() == failed_index => ()
+      Exact(changes) if changes.old_length == 0 &&
+        changes.new_length == failed_index &&
+        changes.apply("") == typed_doc.to_text() => ()
       _ => fail("prefix projection status changed")
     }
     match legacy_result {

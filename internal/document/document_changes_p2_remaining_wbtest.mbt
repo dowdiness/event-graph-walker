@@ -523,7 +523,7 @@ test "immediate settlement includes hidden history even on duplicate delivery" {
         incoming
       },
     )
-    guard changes.publication is Exact(effects) else {
+    guard changes.publication is Exact(published) else {
       fail("expected exact publication")
     }
     assert_eq(
@@ -538,7 +538,8 @@ test "immediate settlement includes hidden history even on duplicate delivery" {
     assert_eq(doc.view_graph_version(), doc.current_graph_version())
     let canonical = try! doc.checkout_branch(doc.get_frontier())
     assert_eq(doc.to_text(), canonical.to_text())
-    assert_eq(batch_replay_effects("L", effects[:]), canonical.to_text())
+    assert_eq(published.old_length, 1)
+    assert_eq(published.apply("L"), canonical.to_text())
     assert_eq(doc.visible_count(), if duplicate_only { 3 } else { 4 })
     let again = try! doc.apply_changes(incoming[:2].to_owned())
     assert_true(again.publication is Exact(edits) && edits.is_empty())
@@ -689,7 +690,11 @@ test "P2 red retry drains only core pending suffix" {
 
   let first = try! doc.apply_changes(incoming)
   match first.publication {
-    Exact(effects) => assert_eq(effects.length(), 1)
+    Exact(changes) => {
+      assert_eq(changes.old_length, 0)
+      assert_eq(changes.new_length, 1)
+      assert_eq(changes.apply(""), doc.to_text())
+    }
     _ => fail("warm committed partial prefix must publish exact effects")
   }
   match first.outcome {

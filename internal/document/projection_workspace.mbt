@@ -1,8 +1,18 @@
 ///|
-/// Exact index and effects are published together; snapshot fallback owns neither.
+/// Exact keeps the index the collected edit stream is proven against, and the
+/// UTF-16 length that stream starts from; snapshot fallback owns neither.
 priv enum ProjectionCandidate {
-  Exact(IndexedState, Array[ProjectionEffect])
+  Exact(IndexedState, old_length~ : Int32)
   SnapshotRequired
+}
+
+///|
+/// Internal settlement of one projection. Exact carries the UTF-16 length the
+/// collected sequential edits start from.
+priv enum ProjectionSettlement {
+  Exact(old_length~ : Int32)
+  SnapshotRequired
+  Unavailable(DocumentError)
 }
 
 ///|
@@ -15,9 +25,12 @@ fn ProjectionWorkspace::ProjectionWorkspace(
   snapshot : ProjectionIndex?,
 ) -> ProjectionWorkspace {
   let candidate = match snapshot {
-    Some(_) =>
-      ProjectionCandidate::Exact(IndexedState::from_snapshot(snapshot), [])
-    _ => ProjectionCandidate::SnapshotRequired
+    Some(index) =>
+      ProjectionCandidate::Exact(
+        IndexedState::from_snapshot(snapshot),
+        old_length=index.locator.rank_utf16_span(index.locator.rank_root),
+      )
+    None => ProjectionCandidate::SnapshotRequired
   }
   { candidate, }
 }
@@ -29,7 +42,7 @@ fn ProjectionWorkspace::ProjectionWorkspace(
 /// Consecutive visible insertions are written to the OrderTree once.
 /// Adjacent deletions advance locator weights immediately but remove their
 /// whole visible interval from the OrderTree together, in either direction.
-/// Effects retain their original sequential, one-visibility-change granularity.
+/// Edits are reported to `changes` in sequential UTF-16 coordinates.
 fn ProjectionWorkspace::project_all(
   self : ProjectionWorkspace,
   tree : @fugue.FugueTree[String],
@@ -37,8 +50,8 @@ fn ProjectionWorkspace::project_all(
   causal_graph : @causal_graph.CausalGraph,
   changes : TextChangeCollector?,
 ) -> Unit raise DocumentError {
-  let (indexed, effects) = match self.candidate {
-    Exact(indexed, effects) => (indexed, effects)
+  let indexed = match self.candidate {
+    Exact(indexed, ..) => indexed
     SnapshotRequired => {
       match changes {
         Some(changes) => changes.valid = false
@@ -96,7 +109,6 @@ fn ProjectionWorkspace::project_all(
           }
           if indexed.ready.unwrap().locator.hide(lv.0) {
             deleted = next_deleted
-            effects.push(Delete(start=position, end=position + 1))
           } else {
             self.candidate = SnapshotRequired
           }
@@ -120,7 +132,6 @@ fn ProjectionWorkspace::project_all(
           lv.0 == run.start_lv + run.count &&
           item.parent == Some(@fugue.Lv(lv.0 - 1)) &&
           item.side is @fugue.Right => {
-          let position = run.position + run.count
           match changes {
             Some(changes) => changes.insert(run.utf16_end, item.content)
             None => ()
@@ -129,7 +140,6 @@ fn ProjectionWorkspace::project_all(
           run.text.write_string(item.content)
           run.count += 1
           run.utf16_end += item.content.length()
-          effects.push(Insert(position~, text=item.content))
           continue
         }
         _ => ()
@@ -183,7 +193,6 @@ fn ProjectionWorkspace::project_all(
               })
             }
           }
-          effects.push(Insert(position~, text=item.content))
         }
         _ => {
           self.candidate = SnapshotRequired
@@ -192,7 +201,7 @@ fn ProjectionWorkspace::project_all(
       }
     }
   }
-  if self.candidate is Exact(_, _) {
+  if self.candidate is Exact(_, ..) {
     match pending {
       Some(run) => indexed.flush_projection_run(run)
       None => ()
@@ -271,15 +280,35 @@ fn ProjectionWorkspace::commit_and_project(
     }
   }
   doc.indexed_state.restore_cache(detached)
-  let publication = doc.project_accepted()
+  let changes = TextChangeCollector::new()
+  let publication = match doc.project_accepted(Some(changes)) {
+    Exact(old_length~) => {
+      // Exact settlement always leaves its own collector valid.
+      let edits = changes.finish().unwrap()
+      match doc.text_changes {
+        Some(outer) => outer.append_finished(edits)
+        None => ()
+      }
+      ProjectionPublication::Exact(
+        change_set_from_sequential(old_length, edits[:]),
+      )
+    }
+    SnapshotRequired => {
+      doc.invalidate_text_change()
+      ProjectionPublication::SnapshotRequired
+    }
+    Unavailable(error) => ProjectionPublication::Unavailable(error)
+  }
   { outcome, publication, }
 }
 
 ///|
 /// One settlement path for both explicit advancement and immediate receive.
+/// Visible changes are reported to `changes` in sequential UTF-16 coordinates.
 fn Document::project_accepted(
   doc : Document,
-) -> ProjectionPublication raise DocumentError {
+  changes : TextChangeCollector?,
+) -> ProjectionSettlement raise DocumentError {
   doc.ensure_projection_ready()
   let graph = doc.oplog.causal_graph()
   let missing = graph.unprojected_ranges(doc.view.version)
@@ -296,34 +325,34 @@ fn Document::project_accepted(
       }
     }
   }
-  let detached = doc.indexed_state.take_cache()
   if committed.is_empty() {
-    doc.indexed_state.restore_cache(detached)
     doc.cursor = None
-    return Exact([])
+    // Nothing becomes visible; the index answers the unchanged length.
+    return Exact(old_length=doc.utf16_len())
   }
+  let detached = doc.indexed_state.take_cache()
   // Authority has advanced: the old derived state must never become readable.
   doc.invalidate_cache()
   doc.cursor = None
   let workspace = ProjectionWorkspace(detached)
-  try doc.project_remote_ops(committed[:], workspace) catch {
+  try doc.project_remote_ops(committed[:], workspace, changes) catch {
     error => {
       doc.invalidate_projection(error)
       Unavailable(error)
     }
   } noraise {
     _ => {
-      let publication = match workspace.candidate {
-        Exact(indexed, effects) => {
+      let settlement = match workspace.candidate {
+        Exact(indexed, old_length~) => {
           doc.indexed_state.restore_cache(indexed.take_cache())
-          ProjectionPublication::Exact(effects)
+          ProjectionSettlement::Exact(old_length~)
         }
-        SnapshotRequired => ProjectionPublication::SnapshotRequired
+        SnapshotRequired => ProjectionSettlement::SnapshotRequired
       }
       let frontier = doc.get_frontier()
       doc.view.version.advance(graph, missing)
       doc.view.frontier = frontier
-      publication
+      settlement
     }
   }
 }

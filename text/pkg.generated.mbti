@@ -115,14 +115,8 @@ pub fn SyncSession::export_all(Self) -> SyncMessage raise TextError
 pub fn SyncSession::export_since(Self, Version) -> SyncMessage raise TextError
 pub fn SyncSession::pending_sync_count(Self) -> Int32
 
-#derive(Eq, @debug.Debug)
-pub(all) enum TextEffect {
-  Insert(Pos, String)
-  Delete(Range)
-}
-
 pub(all) enum TextPublication {
-  Exact(Array[TextEffect])
+  Exact(@text_change.ChangeSet)
   SnapshotRequired
   Unavailable(TextError)
 }

@@ -1,14 +1,11 @@
 ///|
-/// One authority-owned visible-text effect in Unicode-scalar coordinates.
-#derive(Debug, Eq)
-pub(all) enum TextEffect {
-  Insert(Pos, String)
-  Delete(Range)
-}
-
-///|
+/// Exact carries the visible change in UTF-16 code units against the text at
+/// `version_before`, ready for `ChangeSet`-based consumers; it is empty when
+/// nothing visible changed. SnapshotRequired means the projection is valid but
+/// the caller must re-read the full text. Unavailable means the projection
+/// must be reopened before it can be read again.
 pub(all) enum TextPublication {
-  Exact(Array[TextEffect])
+  Exact(@text_change.ChangeSet)
   SnapshotRequired
   Unavailable(TextError)
 }
@@ -71,19 +68,3 @@ pub fn TextSyncTransition::report(
     Err(error) => raise error
   }
 }
-
-// --- Explicit trait-method promotions (E0079) ---
-
-///|
-#deprecated("Use `@debug.to_repr` instead", skip_current_package=true)
-#doc(hidden)
-pub extend TextEffect with @debug.Debug::{to_repr}
-
-///|
-#doc(hidden)
-pub extend TextEffect with Eq::{equal}
-
-///|
-#deprecated("Use `!=` instead", skip_current_package=true)
-#doc(hidden)
-pub extend TextEffect with Eq::{not_equal}

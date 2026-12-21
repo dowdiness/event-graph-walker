@@ -648,6 +648,7 @@ fn Document::project_remote_ops(
   self : Document,
   applied_ops : ArrayView[@core.Op],
   workspace : ProjectionWorkspace,
+  changes : TextChangeCollector?,
 ) -> Unit raise DocumentError {
   if applied_ops.length() == 0 {
     return
@@ -662,7 +663,7 @@ fn Document::project_remote_ops(
     None => ()
   }
   let cg = self.oplog.causal_graph()
-  workspace.project_all(self.tree, applied_ops, cg, self.text_changes)
+  workspace.project_all(self.tree, applied_ops, cg, changes)
 }
 
 ///|

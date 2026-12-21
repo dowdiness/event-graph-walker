@@ -1,16 +1,11 @@
 ///| Admission and projection publication are independent results.
 
 ///|
-pub(all) enum ProjectionEffect {
-  Insert(position~ : Int32, text~ : String)
-  Delete(start~ : Int32, end~ : Int32)
-}
-
-///|
-/// Exact owns its sequential edits, including an empty no-op publication.
+/// Exact owns the published UTF-16 change against the visible text before
+/// projection, including an empty change for a no-op publication.
 /// SnapshotRequired means a valid tree, but no proven incremental edit stream.
 pub(all) enum ProjectionPublication {
-  Exact(Array[ProjectionEffect])
+  Exact(@text_change.ChangeSet)
   SnapshotRequired
   Unavailable(DocumentError)
 }

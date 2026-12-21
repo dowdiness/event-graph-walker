@@ -50,7 +50,7 @@ pub fn Document::advance_projection(
   self : Document,
 ) -> Unit raise DocumentError {
   self.ensure_projection_ready()
-  match self.project_accepted() {
+  match self.project_accepted(self.text_changes) {
     Unavailable(error) => raise error
     Exact(_) | SnapshotRequired => ()
   }
