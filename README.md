@@ -18,7 +18,7 @@ Used as the core CRDT engine in [dowdiness/canopy](https://github.com/dowdiness/
 
 ## Installation
 
-This branch targets MoonBit compiler/core `1.0.0-rc1+3c0520448`, matching CI.
+This branch targets MoonBit compiler/core `1.0.0-rc2+ca74ebe6d`, matching CI.
 Upgrading from 0.8? See the [v0.9 migration guide](docs/migration/to-v0.9.md).
 Upgrading to 0.11.0? See the
 [v0.11 migration guide](docs/migration/to-v0.11.md) for Editor, causal-view,
