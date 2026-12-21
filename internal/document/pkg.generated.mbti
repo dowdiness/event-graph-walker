@@ -15,6 +15,7 @@ import {
 }
 
 // Values
+pub fn change_set_from_sequential(Int32, ArrayView[@text_change.Edit]) -> @text_change.ChangeSet
 
 // Errors
 pub(all) suberror DocumentError {

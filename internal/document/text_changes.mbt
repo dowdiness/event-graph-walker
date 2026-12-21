@@ -146,3 +146,102 @@ fn Document::invalidate_text_change(self : Document) -> Unit {
     None => ()
   }
 }
+
+///|
+/// Derive the base-coordinate `ChangeSet` of a sequential UTF-16 edit stream,
+/// where each edit addresses the text produced by the edits before it.
+/// Purely right-to-left or left-to-right nonoverlapping streams map directly
+/// onto sections; any other order composes the edits one at a time.
+pub fn change_set_from_sequential(
+  old_length : Int32,
+  edits : ArrayView[@text_change.Edit],
+) -> @text_change.ChangeSet {
+  match edits {
+    [] => try! @text_change.ChangeSet::empty(old_length)
+    [edit] =>
+      try! @text_change.ChangeSet::replace(
+        old_length~,
+        start=edit.start,
+        end=edit.end,
+        text=edit.text,
+      )
+    _ =>
+      match sequential_sections(old_length, edits) {
+        Some(sections) =>
+          try! @text_change.ChangeSet::from_sections(sections[:])
+        None => {
+          let mut changes = try! @text_change.ChangeSet::empty(old_length)
+          for edit in edits {
+            let step = try! @text_change.ChangeSet::replace(
+              old_length=changes.new_length,
+              start=edit.start,
+              end=edit.end,
+              text=edit.text,
+            )
+            changes = try! changes.compose(step)
+          }
+          changes
+        }
+      }
+  }
+}
+
+///|
+/// Sections for a monotone stream, or None when the edits interleave.
+/// Checking starts alone is insufficient: a later range may overlap an
+/// earlier replacement, so each edit is checked against its neighbour's extent.
+fn sequential_sections(
+  old_length : Int32,
+  edits : ArrayView[@text_change.Edit],
+) -> Array[@text_change.Section]? {
+  let sections : Array[@text_change.Section] = Array(
+    capacity=edits.length() * 2 + 1,
+  )
+  // Right-to-left: each edit ends at or before the previous start, so its
+  // coordinates are already base coordinates.
+  let mut boundary = old_length
+  let mut descending = true
+  for edit in edits {
+    if edit.end > boundary {
+      descending = false
+      break
+    }
+    boundary = edit.start
+  }
+  if descending {
+    let mut position = 0
+    for edit in edits.rev_iter() {
+      if edit.start > position {
+        sections.push(Keep(edit.start - position))
+      }
+      sections.push(Replace(edit.end - edit.start, edit.text))
+      position = edit.end
+    }
+    if old_length > position {
+      sections.push(Keep(old_length - position))
+    }
+    return Some(sections)
+  }
+  // Left-to-right: each edit starts at or after the previous inserted text,
+  // so its base coordinates are shifted by the accumulated length delta.
+  let mut position = 0
+  let mut delta = 0
+  let mut current_end = 0
+  for edit in edits {
+    if edit.start < current_end {
+      return None
+    }
+    let start = edit.start - delta
+    if start > position {
+      sections.push(Keep(start - position))
+    }
+    sections.push(Replace(edit.end - edit.start, edit.text))
+    position = edit.end - delta
+    delta += edit.text.length() - (edit.end - edit.start)
+    current_end = edit.start + edit.text.length()
+  }
+  if old_length > position {
+    sections.push(Keep(old_length - position))
+  }
+  Some(sections)
+}

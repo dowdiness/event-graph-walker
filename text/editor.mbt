@@ -30,59 +30,10 @@ pub fn TextUpdate::change_set(self : TextUpdate) -> @text_change.ChangeSet {
   if self.composed is Some(changes) {
     return changes
   }
-  let changes = match self.changes {
-    [] => try! @text_change.ChangeSet::empty(self.before_len)
-    [edit] =>
-      try! @text_change.ChangeSet::replace(
-        old_length=self.before_len,
-        start=edit.start,
-        end=edit.end,
-        text=edit.text,
-      )
-    _ => {
-      // A nonoverlapping right-to-left sequence already uses base coordinates.
-      // Checking starts alone is insufficient: a later range may overlap an
-      // earlier replacement. Derive only from the actual edits, regardless of origin.
-      let mut boundary = self.before_len
-      let mut descending = true
-      for edit in self.changes {
-        if edit.end > boundary {
-          descending = false
-          break
-        }
-        boundary = edit.start
-      }
-      if descending {
-        let sections : Array[@text_change.Section] = Array(
-          capacity=self.changes.length() * 2 + 1,
-        )
-        let mut position = 0
-        for edit in self.changes.rev_iter() {
-          if edit.start > position {
-            sections.push(Keep(edit.start - position))
-          }
-          sections.push(Replace(edit.end - edit.start, edit.text))
-          position = edit.end
-        }
-        if self.before_len > position {
-          sections.push(Keep(self.before_len - position))
-        }
-        try! @text_change.ChangeSet::from_sections(sections[:])
-      } else {
-        let mut changes = try! @text_change.ChangeSet::empty(self.before_len)
-        for edit in self.changes {
-          let step = try! @text_change.ChangeSet::replace(
-            old_length=changes.new_length,
-            start=edit.start,
-            end=edit.end,
-            text=edit.text,
-          )
-          changes = try! changes.compose(step)
-        }
-        changes
-      }
-    }
-  }
+  let changes = @document.change_set_from_sequential(
+    self.before_len,
+    self.changes[:],
+  )
   self.composed = Some(changes)
   changes
 }
