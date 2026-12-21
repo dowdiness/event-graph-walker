@@ -4,15 +4,10 @@ fn apply_editor_update(
   outcome : @text.Edit,
 ) -> (String, @text.TextUpdate) raise {
   guard outcome is Applied(update) else { fail("expected applied update") }
-  let mut text = before
-  for edit in update.edits() {
-    text = text[:edit.start].to_owned() + edit.text + text[edit.end:].to_owned()
-  }
-  assert_eq(update.before_len, before.length())
+  let changes = update.change_set()
+  assert_eq(changes.old_length, before.length())
   assert_eq(update.sync_report is Some(_), update.origin is Remote)
-  assert_eq(update.change_set().apply(before), text)
-  assert_eq(update.change_set().apply(before), text)
-  (text, update)
+  (changes.apply(before), update)
 }
 
 ///|

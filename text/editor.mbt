@@ -8,34 +8,20 @@ pub struct TextSnapshot {
 }
 
 ///|
-/// Apply edits in order to the text at `before`, then advance to `after`.
+/// One applied change: `change_set()` turns the text at `before` into the text
+/// at `after`, in UTF-16 code units against the text at `before`.
 pub struct TextUpdate {
   before : Version
   after : Version
-  before_len : Int32
   origin : UpdateOrigin
   sync_report : SyncReport?
-  priv changes : Array[@text_change.Edit]
-  priv mut composed : @text_change.ChangeSet?
+  priv changes : @text_change.ChangeSet
 }
 
 ///|
-pub fn TextUpdate::edits(self : TextUpdate) -> ArrayView[@text_change.Edit] {
-  self.changes[:]
-}
-
-///|
-/// Derived lazily from the applied sequential edits, never from a snapshot diff.
+/// Derived from the applied visibility changes, never from a snapshot diff.
 pub fn TextUpdate::change_set(self : TextUpdate) -> @text_change.ChangeSet {
-  if self.composed is Some(changes) {
-    return changes
-  }
-  let changes = @document.change_set_from_sequential(
-    self.before_len,
-    self.changes[:],
-  )
-  self.composed = Some(changes)
-  changes
+  self.changes
 }
 
 ///|
@@ -178,11 +164,9 @@ fn Editor::change(
       Applied({
         before,
         after,
-        before_len,
         origin,
         sync_report,
-        composed: None,
-        changes,
+        changes: @document.change_set_from_sequential(before_len, changes[:]),
       })
     }
     _ => {

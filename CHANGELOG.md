@@ -29,6 +29,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whose `old_length` is the current UTF-16 length. Replace effect replay with
   `changes.apply(text_before)`, and scalar `Pos`/`Range` handling with UTF-16
   offsets. `SnapshotRequired` and `Unavailable(error)` are unchanged.
+- `TextUpdate` now records only its `change_set()`. The sequential
+  `TextUpdate::edits()` and the redundant `before_len` field are removed; use
+  `change_set()` and `change_set().old_length`. A hide and re-show of the same
+  item cancels, while replacing text with equal text inserts new items and is
+  published as a replacement.
 
 ### Changed
 

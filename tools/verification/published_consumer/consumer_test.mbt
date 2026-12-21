@@ -24,13 +24,7 @@ fn apply_changes(before : String, changes : @text_change.ChangeSet) -> String ra
 ///|
 fn replay(before : String, result : @text.Edit) -> String raise {
   guard result is Applied(update) else { fail("expected accepted update") }
-  assert_eq(update.before_len, before.length())
-  let mut text = before
-  for edit in update.edits() {
-    text = text[:edit.start].to_owned() + edit.text + text[edit.end:].to_owned()
-  }
-  assert_eq(apply_changes(before, update.change_set()), text)
-  text
+  apply_changes(before, update.change_set())
 }
 
 ///|
