@@ -870,3 +870,36 @@ test "Editor identity replacement publishes a replacement of new items" {
   assert_eq(undo.change_set().iter().count(), 1)
   assert_eq(editor.snapshot().text, "a😀b")
 }
+
+///|
+/// A receive that changes nothing visible, here a peer's insertion and deletion
+/// of the same text delivered together, does not end JoinPrevious eligibility.
+test "Editor empty remote change keeps the local undo group joinable" {
+  let editor = @text.Editor("joiner")
+  let (text, _) = apply_editor_update(
+    "",
+    editor.edit(editor.version(), { start: 0, end: 0, text: "A", }),
+  )
+  let peer = @text.Editor("cancelling-peer")
+  let base = peer.version()
+  ignore(peer.edit(base, { start: 0, end: 0, text: "X", }))
+  ignore(peer.edit(peer.version(), { start: 0, end: 1, text: "", }))
+  let (text, received) = apply_editor_update(
+    text,
+    editor.receive(peer.export_since(base)),
+  )
+  assert_true(received.change_set().is_empty())
+  assert_eq(text, "A")
+  let (text, _) = apply_editor_update(
+    text,
+    editor.edit(
+      editor.version(),
+      { start: 1, end: 1, text: "B", },
+      undo=JoinPrevious,
+    ),
+  )
+  assert_eq(text, "AB")
+  let (text, _) = apply_editor_update(text, editor.undo())
+  assert_eq(text, "")
+  assert_false(editor.can_undo())
+}

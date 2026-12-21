@@ -110,26 +110,12 @@ this API does not promise linear total cost for arbitrarily many sequential edit
 
 The isolated derivation benchmark is
 `moon bench text/change_set_benchmark_wbtest.mbt --target js --release`.
-In this orb, removing repeated validation of already-validated composition
-output reduced a 1,048,576-unit ASCII insertion followed by 1,000 appends from
-3.16s to 2.32ms (ten benchmark samples, mean). The 1,000-appends-only control
-changed from 1.82ms to 0.307ms. These exclude CRDT setup, transport, parsing and
-rendering, and are not cross-backend or end-to-end claims. JavaScript may retain
-concatenated strings without eagerly flattening them.
-The separate 1,000-disjoint-descending-replacements case took 63.23ms after that
-fix (69.52ms in the later comparison), then 0.102ms with direct descending
-derivation. Actual Editor outputs on a 2,000-unit document reproduce the cost:
-1,000 replacements through edit_many took 117.30 → 0.101ms to derive;
-the corresponding receive output took 107.57 → 0.118ms. One/four-replacement
-edit_many outputs took 0.645 → 0.180µs / 3.34 → 0.496µs. All exclude edit/receive
-execution and reset the derived cache on each sample. Each actual-output case
-checks normalized equality with its independently constructed input ChangeSet.
-Node CPU sampling of the synthetic descending case before specialization
-attributed non-idle self time to compose (27%), change_set (16.2%), array push
-(13.9%), normalization (13.8%), and GC (11.9%). This includes runtime/warmup
-and is sampling attribution, not exclusive phase timing of a single 63ms call.
-No balanced composition structure is implemented; arbitrary-order folds retain
-their existing worst-case complexity.
+Derivation composes the recorded steps pairwise, level by level, so each level
+traverses sections once and arbitrary edit orders cost O(k log k) section work
+for k steps, plus the string concatenation of inserted text. Earlier
+order-specific fast paths and the lazily cached derivation were removed; the
+benchmarks exclude CRDT setup, transport, parsing and rendering, and are not
+cross-backend or end-to-end claims.
 
 Every update identifies its cause as `Local(label)`, `Remote`, `Undo`, or `Redo`.
 `sync_report` is `Some(SyncReport)` for every successful receive and `None` for
