@@ -15,6 +15,12 @@ priv struct TextChangeCollector {
 }
 
 ///|
+priv struct OpenTextChange {
+  old_length : Int32
+  collector : TextChangeCollector
+}
+
+///|
 fn TextChangeCollector::new() -> TextChangeCollector {
   { events: [], valid: true, }
 }
@@ -74,29 +80,25 @@ fn TextChangeCollector::change_set(
 
 ///|
 /// Internal synchronous publication boundary, owned by the editor facade.
-/// Returns the UTF-16 length the change starts from.
-pub fn Document::begin_text_change(
-  self : Document,
-) -> Int32 raise DocumentError {
+pub fn Document::begin_text_change(self : Document) -> Unit raise DocumentError {
   let old_length = self.utf16_len()
   if self.text_changes is Some(_) {
     abort("nested text change publication")
   }
-  self.text_changes = Some(TextChangeCollector::new())
-  old_length
+  self.text_changes = Some({
+    old_length,
+    collector: TextChangeCollector::new(),
+  })
 }
 
 ///|
-/// The change since `begin_text_change`, which returned `old_length`.
+/// The change since `begin_text_change`.
 /// None invalidates the consumer; it never requests a snapshot fallback.
-pub fn Document::finish_text_change(
-  self : Document,
-  old_length : Int32,
-) -> @text_change.ChangeSet? {
-  let collector = self.text_changes.unwrap()
+pub fn Document::finish_text_change(self : Document) -> @text_change.ChangeSet? {
+  let open = self.text_changes.unwrap()
   self.text_changes = None
-  if collector.valid {
-    Some(collector.change_set(old_length))
+  if open.collector.valid {
+    Some(open.collector.change_set(open.old_length))
   } else {
     None
   }
@@ -105,7 +107,7 @@ pub fn Document::finish_text_change(
 ///|
 fn Document::invalidate_text_change(self : Document) -> Unit {
   match self.text_changes {
-    Some(collector) => collector.valid = false
+    Some(open) => open.collector.valid = false
     None => ()
   }
 }

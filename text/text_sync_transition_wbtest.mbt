@@ -463,3 +463,38 @@ test "transition exact delete then restore publishes an empty change" {
   )
   assert_eq(try! receiver.text(), "A😀b")
 }
+
+///|
+/// When another edit intervenes between hiding and re-showing an item in one
+/// message, the pair does not cancel, and the published change still applies
+/// cleanly to the exact resulting text.
+test "transition exact delete, other edit, then restore preserves exact text" {
+  let source = try! TextState::new("transition-intervening-restore-source")
+  let source_undo = @undo.UndoManager::new(
+    "transition-intervening-restore-source",
+  )
+  try! source.insert(Pos::at(0), "A😀b")
+  let (receiver, receiver_version) = synced_receiver(
+    source, "transition-intervening-restore-receiver",
+  )
+  try! source.delete_and_record(Pos::at(1), source_undo, timestamp_ms=0)
+  try! source.insert(Pos::at(2), "!")
+  assert_true(try! source_undo.undo(source))
+  assert_eq(try! source.text(), "A😀b!")
+
+  let transition = try! receiver
+    .sync()
+    .apply_transition(try! source.sync().export_since(receiver_version))
+  let changes = exact_transition_change(transition)
+
+  assert_eq(changes.old_length, 4)
+  assert_eq(try! changes.apply("A😀b"), "A😀b!")
+  assert_eq(
+    changes,
+    try! @text_change.ChangeSet(source="A😀b", edits=[
+      { start: 1, end: 3, text: "😀", },
+      { start: 4, end: 4, text: "!", },
+    ]),
+  )
+  assert_eq(try! receiver.text(), "A😀b!")
+}

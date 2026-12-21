@@ -143,14 +143,14 @@ fn Editor::change(
     return Invalidated(Unavailable)
   }
   let before = self.version()
-  let old_length = self.state.inner.begin_text_change() catch {
+  self.state.inner.begin_text_change() catch {
     error =>
       return self.invalidate_session(
         Engine(TextError::from_document_error(error, () => self.state.len())),
       )
   }
   let result = Ok(action()) catch { error => Err(error) }
-  let changes = self.state.inner.finish_text_change(old_length)
+  let changes = self.state.inner.finish_text_change()
   let after = self.version()
   match (changes, result) {
     (Some(changes), Ok(sync_report)) => {
