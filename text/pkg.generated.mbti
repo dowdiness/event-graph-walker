@@ -55,10 +55,14 @@ pub struct Editor {
 pub fn Editor::Editor(String) -> Self raise TextError
 pub fn Editor::accept_remote(Self, SyncMessage) -> Admission
 pub fn Editor::advance_view(Self) -> Edit
+pub fn Editor::apply_transition(Self, SyncMessage, limits? : @sync.Limits) -> TextSyncTransition raise TextError
 pub fn Editor::can_redo(Self) -> Bool
 pub fn Editor::can_undo(Self) -> Bool
+pub fn Editor::causal_view(Self) -> @history.CausalView
+pub fn Editor::clear_undo(Self) -> Unit
 pub fn Editor::edit(Self, Version, @text_change.Edit, undo? : UndoPolicy, label? : String) -> Edit
 pub fn Editor::edit_many(Self, Version, @text_change.ChangeSet, undo? : UndoPolicy, label? : String) -> Edit
+pub fn Editor::export_all(Self) -> SyncMessage raise TextError
 pub fn Editor::export_since(Self, Version) -> SyncMessage raise TextError
 pub fn Editor::history_version(Self) -> Version
 pub fn Editor::receive(Self, SyncMessage) -> Edit

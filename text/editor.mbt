@@ -362,6 +362,76 @@ pub fn Editor::advance_view(self : Editor) -> Edit {
 }
 
 ///|
+/// Admit a remote message and publish it in the same step: accepted history
+/// and the displayed view advance together, exactly as
+/// `SyncSession::apply_transition` settles them. `limits` applies to this call
+/// only; without it the document's own limits apply.
+///
+/// The returned transition is not inspected through `report()`: admission and
+/// publication stay independent for the caller. A visible change or a required
+/// snapshot closes the open undo group; an empty change leaves it joinable. An
+/// `Unavailable` publication invalidates the session but the transition is
+/// still returned, so the caller can settle accepted progress.
+///
+/// Requires an available session whose view shows all accepted history: an
+/// invalidated session raises `ProjectionRecoveryRequired`, and a view held
+/// back by `accept_remote` raises `Internal` before admitting anything (use
+/// `advance_view` or `receive` for that session).
+pub fn Editor::apply_transition(
+  self : Editor,
+  message : SyncMessage,
+  limits? : @sync.Limits,
+) -> TextSyncTransition raise TextError {
+  if !self.available {
+    raise ProjectionRecoveryRequired
+  }
+  if self.version() != self.history_version() {
+    raise Internal(detail="apply_transition requires an integrated view")
+  }
+  let limits = match limits {
+    Some(limits) => limits
+    None => self.state.sync_limits
+  }
+  let transition = self.state
+    .sync()
+    .apply_transition_with_limits(message, limits) catch {
+      ProjectionRecoveryRequired => {
+        self.reset_session(false)
+        raise ProjectionRecoveryRequired
+      }
+      error => raise error
+    }
+  match transition.publication() {
+    Exact(changes) => if !changes.is_empty() { self.can_join = false }
+    SnapshotRequired => self.can_join = false
+    Unavailable(_) => self.reset_session(false)
+  }
+  transition
+}
+
+///|
+/// The full accepted history as one message. Like `export_since`, it remains
+/// available after invalidation.
+pub fn Editor::export_all(self : Editor) -> SyncMessage raise TextError {
+  self.state.sync().export_all()
+}
+
+///|
+/// Read-only view of the accepted causal history, including history the
+/// displayed view does not show yet.
+pub fn Editor::causal_view(self : Editor) -> @history.CausalView {
+  self.state.causal_view()
+}
+
+///|
+/// Forget local undo and redo history. Text, versions, pending operations and
+/// availability are unchanged; an invalidated session stays invalidated.
+pub fn Editor::clear_undo(self : Editor) -> Unit {
+  self.undo_history.clear()
+  self.can_join = false
+}
+
+///|
 /// In-memory progress, including partial acceptance on failure; never durability.
 pub struct Admission {
   before : Version
