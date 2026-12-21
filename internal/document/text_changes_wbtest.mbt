@@ -106,3 +106,38 @@ test "property: sequential change set matches compose reference" {
     assert_eq(changes.apply(source), apply_sequential(source, edits[:]))
   }
 }
+
+///|
+test "collector cancels adjacent inverse events of the same item" {
+  let collector = TextChangeCollector::new()
+  // Hide A, then hide and re-show B, then re-show A: everything nests away.
+  collector.delete(1, 0, 1)
+  collector.delete(2, 0, 2)
+  collector.insert(2, 0, "😀")
+  collector.insert(1, 0, "A")
+  assert_true(collector.events.is_empty())
+  // Show then hide the same item also cancels.
+  collector.insert(7, 3, "x")
+  collector.delete(7, 3, 4)
+  assert_true(collector.events.is_empty())
+  assert_true(collector.finish() is Some([]))
+}
+
+///|
+test "collector keeps changes of different items and of separated events" {
+  let source = "A😀b"
+  let collector = TextChangeCollector::new()
+  // A new item replacing an old one with equal text is a real replacement.
+  collector.delete(1, 0, 1)
+  collector.insert(9, 0, "A")
+  // Hiding and re-showing the same item with another change in between does
+  // not cancel, but still composes to the exact text.
+  collector.delete(2, 1, 3)
+  collector.insert(5, 2, "c")
+  collector.insert(2, 1, "😀")
+  guard collector.finish() is Some(edits) else { fail("valid collector") }
+  assert_eq(edits.length(), 5)
+  let changes = change_set_from_sequential(source.length(), edits[:])
+  assert_eq(changes.apply(source), "A😀bc")
+  assert_eq(changes, sequential_reference(source.length(), edits[:]))
+}

@@ -293,7 +293,8 @@ pub fn Document::insert(
       self.invalidate_text_change()
     }
     match (self.text_changes, utf16_position) {
-      (Some(changes), Some(position)) => changes.insert(position, ch_str)
+      (Some(changes), Some(position)) =>
+        changes.insert(op.lv(), position, ch_str)
       _ => ()
     }
     last_op = Some(op)
@@ -416,9 +417,9 @@ pub fn Document::delete(
   match self.text_changes {
     Some(changes) =>
       changes.delete(
+        target_lv,
         self.indexed_state.utf16_at(position),
         self.indexed_state.utf16_at(position + 1),
-        self.tree.get(@fugue.Lv(target_lv)).unwrap().content,
       )
     None => ()
   }
@@ -479,10 +480,12 @@ pub fn Document::delete_range(
     // projection so a post-commit failure leaves the projection unavailable.
     self.project_local_target(op, record=false)
     match self.text_changes {
-      Some(changes) if changes.valid => {
-        let text = self.tree.get(@fugue.Lv(lv)).unwrap().content
-        changes.delete(utf16_start, utf16_start + text.length(), text)
-      }
+      Some(changes) if changes.valid =>
+        changes.delete(
+          lv,
+          utf16_start,
+          utf16_start + self.tree.get(@fugue.Lv(lv)).unwrap().content.length(),
+        )
       _ => ()
     }
   }
@@ -819,9 +822,9 @@ fn Document::project_local_target(
           match self.text_changes {
             Some(changes) =>
               changes.delete(
+                lv.0,
                 indexed.utf16_at(position),
                 indexed.utf16_at(position + 1),
-                self.tree.get(lv).unwrap().content,
               )
             None => ()
           }
@@ -842,7 +845,7 @@ fn Document::project_local_target(
         if record {
           match (self.text_changes, position) {
             (Some(changes), Some(position)) =>
-              changes.insert(indexed.utf16_at(position), item.content)
+              changes.insert(lv.0, indexed.utf16_at(position), item.content)
             _ => ()
           }
         }

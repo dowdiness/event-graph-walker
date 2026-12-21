@@ -25,12 +25,12 @@ test "Editor owns Unicode coordinates and publishes edits for local undo and rem
     alice.edit(alice.version(), { start: 0, end: 0, text: seed, }),
   )
   assert_eq(text, seed)
-  assert_eq(initial.edits().length(), 1)
+  assert_eq(initial.change_set().iter().count(), 1)
   let (_, received) = apply_editor_update(
     "",
     bob.receive(alice.export_since(@text.Version::empty())),
   )
-  assert_eq(received.edits().length(), 1)
+  assert_eq(received.change_set().iter().count(), 1)
   let shared = alice.version()
   let (local_text, _) = apply_editor_update(
     seed,
@@ -131,14 +131,14 @@ test "Editor batches a large paste and reverse-order undo into range edits" {
     "",
     editor.edit(editor.version(), { start: 0, end: 0, text: content, }),
   )
-  assert_eq(update.edits().length(), 1)
+  assert_eq(update.change_set().iter().count(), 1)
   assert_eq(pasted, content)
   let (empty, undo) = apply_editor_update(content, editor.undo())
   assert_eq(empty, "")
-  assert_eq(undo.edits().length(), 1)
+  assert_eq(undo.change_set().iter().count(), 1)
   let (again, redo) = apply_editor_update("", editor.redo())
   assert_eq(again, content)
-  assert_eq(redo.edits().length(), 1)
+  assert_eq(redo.change_set().iter().count(), 1)
 }
 
 ///|
@@ -234,7 +234,7 @@ test "Editor drains pending changes and treats duplicate delivery as an empty up
   assert_eq(bob.snapshot().text, drained)
   let (_, duplicate) = apply_editor_update(drained, bob.receive(second))
   assert_eq(duplicate.before, duplicate.after)
-  assert_eq(duplicate.edits().length(), 0)
+  assert_eq(duplicate.change_set().iter().count(), 0)
   assert_eq(duplicate.sync_report.unwrap().duplicate_operations(), 1)
 }
 
@@ -446,7 +446,7 @@ test "Editor explicit joins and barriers do not depend on time" {
           before,
           editor.receive(peer.export_since(v)),
         )
-        assert_eq(update.edits().length(), 0)
+        assert_eq(update.change_set().iter().count(), 0)
         assert_eq(update.sync_report.unwrap().pending_operations(), 1)
       }
       "remote" => {
@@ -605,7 +605,7 @@ test "Editor empty updates and NoHistory preserve redo without recording groups"
     "[]",
     editor.edit_many(version, @text_change.ChangeSet::from_sections([Keep(2)])),
   )
-  assert_eq(empty.edits().length(), 0)
+  assert_eq(empty.change_set().iter().count(), 0)
   assert_eq(editor.version(), version)
   assert_true(editor.can_redo())
   ignore(
@@ -852,9 +852,10 @@ test "same text with different accepted history still advances the view version"
 }
 
 ///|
-/// Replacing text with identical text changes nothing visible: the update is
-/// applied with an empty change, and undo still restores the same text.
-test "Editor identity replacement publishes an empty change and stays undoable" {
+/// Replacing text with identical text inserts new items: the change is a real
+/// replacement whose application leaves the text unchanged, and undo restores
+/// the original items. Only hiding and re-showing the same item cancels.
+test "Editor identity replacement publishes a replacement of new items" {
   let editor = @text.Editor("identity")
   let (text, _) = apply_editor_update(
     "",
@@ -865,10 +866,12 @@ test "Editor identity replacement publishes an empty change and stays undoable" 
     editor.edit(editor.version(), { start: 1, end: 3, text: "😀", }),
   )
   assert_eq(text, "a😀b")
-  assert_true(update.edits().is_empty())
-  assert_eq(update.change_set(), @text_change.ChangeSet::empty(4))
-  assert_true(editor.can_undo())
-  let (text, _) = apply_editor_update(text, editor.undo())
+  assert_eq(
+    update.change_set(),
+    @text_change.ChangeSet::replace(old_length=4, start=1, end=3, text="😀"),
+  )
+  let (text, undo) = apply_editor_update(text, editor.undo())
   assert_eq(text, "a😀b")
+  assert_eq(undo.change_set().iter().count(), 1)
   assert_eq(editor.snapshot().text, "a😀b")
 }

@@ -61,7 +61,7 @@ fn bench_actual_change_set(b : @bench.T, count : Int32, remote : Bool) -> Unit {
     _ => abort("incorrect derived changes")
   }
   println(
-    "actual count=\{count} remote=\{remote} edits=\{update.edits().length()}",
+    "actual count=\{count} remote=\{remote} edits=\{update.change_set().iter().count()}",
   )
   b.bench(() => {
     update.composed = None

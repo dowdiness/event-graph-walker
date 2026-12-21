@@ -91,9 +91,9 @@ fn ProjectionWorkspace::project_all(
           match changes {
             Some(changes) =>
               changes.delete(
+                lv.0,
                 indexed.utf16_at(position),
                 indexed.utf16_at(position + 1),
-                tree.get(lv).unwrap().content,
               )
             None => ()
           }
@@ -134,7 +134,7 @@ fn ProjectionWorkspace::project_all(
           item.parent == Some(@fugue.Lv(lv.0 - 1)) &&
           item.side is @fugue.Right => {
           match changes {
-            Some(changes) => changes.insert(run.utf16_end, item.content)
+            Some(changes) => changes.insert(lv.0, run.utf16_end, item.content)
             None => ()
           }
           run.chain.push(item)
@@ -161,7 +161,7 @@ fn ProjectionWorkspace::project_all(
                   run.utf16_end
                 _ => indexed.utf16_at(position)
               }
-              changes.insert(offset, item.content)
+              changes.insert(lv.0, offset, item.content)
               offset
             }
             None => 0
