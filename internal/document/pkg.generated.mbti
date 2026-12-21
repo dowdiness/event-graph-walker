@@ -46,7 +46,7 @@ pub fn Document::agent_id(Self) -> String
 pub fn Document::apply_changes(Self, Array[@core.Op], max_pending? : Int32, max_pending_after_complete? : Int32) -> DocumentChanges raise DocumentError
 pub fn Document::apply_remote(Self, @core.Op) -> Unit raise DocumentError
 pub fn Document::apply_structural_changes(Self, ArrayView[@core.StructuralOp], max_pending? : Int32, max_pending_after_complete? : Int32) -> DocumentChanges raise DocumentError
-pub fn Document::begin_text_change(Self) -> Unit raise DocumentError
+pub fn Document::begin_text_change(Self) -> Int32 raise DocumentError
 pub fn Document::causal_view(Self) -> @history.CausalView
 pub fn Document::checkout_branch(Self, @core.Frontier) -> @branch.Branch raise DocumentError
 pub fn Document::clear_pending(Self) -> Unit
@@ -57,7 +57,7 @@ pub fn Document::delete_by_lv(Self, Int32) -> @core.Op raise DocumentError
 pub fn Document::delete_if_visible(Self, Int32) -> TargetEditResult raise DocumentError
 pub fn Document::delete_range(Self, Int32, Int32) -> Unit raise DocumentError
 pub fn Document::diff_and_collect(Self, @core.Frontier, @core.Frontier) -> (Array[@core.Op], Array[@core.Op])
-pub fn Document::finish_text_change(Self) -> Array[@text_change.Edit]?
+pub fn Document::finish_text_change(Self, Int32) -> @text_change.ChangeSet?
 pub fn Document::from_closed_history_experimental(String, @oplog.ClosedHistory) -> Self raise DocumentError
 pub fn Document::get_all_ops(Self) -> Array[@core.Op]
 pub fn Document::get_all_runs(Self) -> Array[@core.OpRun]

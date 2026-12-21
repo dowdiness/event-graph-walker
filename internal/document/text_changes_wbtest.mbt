@@ -120,7 +120,7 @@ test "collector cancels adjacent inverse events of the same item" {
   collector.insert(7, 3, "x")
   collector.delete(7, 3, 4)
   assert_true(collector.events.is_empty())
-  assert_true(collector.finish() is Some([]))
+  assert_eq(collector.change_set(5), @text_change.ChangeSet::empty(5))
 }
 
 ///|
@@ -135,9 +135,16 @@ test "collector keeps changes of different items and of separated events" {
   collector.delete(2, 1, 3)
   collector.insert(5, 2, "c")
   collector.insert(2, 1, "😀")
-  guard collector.finish() is Some(edits) else { fail("valid collector") }
-  assert_eq(edits.length(), 5)
-  let changes = change_set_from_sequential(source.length(), edits[:])
+  assert_eq(collector.events.length(), 5)
+  let changes = collector.change_set(source.length())
   assert_eq(changes.apply(source), "A😀bc")
-  assert_eq(changes, sequential_reference(source.length(), edits[:]))
+  // Neither pair cancels: [0, 1) is replaced by a new "A" and [1, 3) by the
+  // re-shown emoji, which normalize into one adjacent replacement.
+  assert_eq(
+    changes,
+    @text_change.ChangeSet(source~, edits=[
+      { start: 0, end: 3, text: "A😀", },
+      { start: 4, end: 4, text: "c", },
+    ]),
+  )
 }

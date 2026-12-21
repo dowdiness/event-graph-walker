@@ -231,9 +231,7 @@ test "text publication replays Unicode chains deletions and visibility changes" 
       let mut mirror = "A🙂漢z"
       for phase in 0..<4 {
         let before_count = source.get_all_ops().length()
-        if !remote {
-          source.begin_text_change()
-        }
+        let old_length = if remote { 0 } else { source.begin_text_change() }
         match phase {
           0 => ignore(source.insert(2, "🚀é🦀"))
           1 =>
@@ -258,10 +256,10 @@ test "text publication replays Unicode chains deletions and visibility changes" 
           }
           changes
         } else {
-          guard source.finish_text_change() is Some(edits) else {
+          guard source.finish_text_change(old_length) is Some(changes) else {
             fail("expected exact publication")
           }
-          change_set_from_sequential(mirror.length(), edits[:])
+          changes
         }
         assert_true(!changes.is_empty())
         assert_eq(changes.old_length, mirror.length())
@@ -311,28 +309,23 @@ test "advance prunes displayed branches without losing shared ancestors or origi
   let expected = doc.checkout_branch(doc.get_frontier()).to_text()
   assert_eq(expected.length(), 5)
 
-  doc.begin_text_change()
+  let old_length = doc.begin_text_change()
+  assert_eq(old_length, "RL".length())
   doc.advance_projection()
-  guard doc.finish_text_change() is Some(edits) else {
+  guard doc.finish_text_change(old_length) is Some(changes) else {
     fail("valid advancement must not fall back to recovery")
   }
-  let mut mirror = "RL"
-  for edit in edits {
-    mirror = mirror[:edit.start].to_owned() +
-      edit.text +
-      mirror[edit.end:].to_owned()
-  }
-  assert_eq(mirror, expected)
+  assert_eq(changes.apply("RL"), expected)
   batch_assert_canonical(doc, expected)
   assert_eq(doc.view_graph_version(), expected_version)
   assert_eq(displayed.ranges(), [("local", [(0U, 2U)])])
 
-  doc.begin_text_change()
+  let old_length = doc.begin_text_change()
   doc.advance_projection()
-  guard doc.finish_text_change() is Some(repeated) else {
+  guard doc.finish_text_change(old_length) is Some(repeated) else {
     fail("repeated advancement must remain valid")
   }
-  assert_eq(repeated.length(), 0)
+  assert_eq(repeated, @text_change.ChangeSet::empty(expected.length()))
   assert_eq(doc.to_text(), expected)
   assert_eq(doc.view_graph_version(), expected_version)
 }
@@ -346,7 +339,7 @@ test "text publication distinguishes cold entry from index loss and recovery dur
     ignore(try! doc.apply_changes(source.get_all_ops()))
     let count = source.get_all_ops().length()
     doc.indexed_state.invalidate()
-    try! doc.begin_text_change()
+    let old_length = try! doc.begin_text_change()
     match scenario {
       "lost-index" => doc.indexed_state.invalidate()
       "recovered" => try! doc.recover_projection_with(@branch.Branch::checkout)
@@ -360,15 +353,15 @@ test "text publication distinguishes cold entry from index loss and recovery dur
       .collect()
     ignore(try! doc.admit_structural_changes(incoming[:], 100))
     try! doc.advance_projection()
-    let changes = doc.finish_text_change()
+    let changes = doc.finish_text_change(old_length)
     if scenario == "cold" {
-      guard changes is Some(edits) else {
+      guard changes is Some(changes) else {
         fail("cold indexes are warmed at entry")
       }
-      assert_eq(edits.length(), 1)
-      assert_eq(edits[0].start, 2)
-      assert_eq(edits[0].end, 2)
-      assert_eq(edits[0].text, "x")
+      assert_eq(
+        changes,
+        @text_change.ChangeSet::insert(old_length=2, at=2, text="x"),
+      )
     } else {
       assert_true(changes is None)
     }

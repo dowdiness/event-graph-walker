@@ -56,42 +56,50 @@ fn TextChangeCollector::delete(
 }
 
 ///|
-/// The sequential stream, or None once any step could not be proven exact.
-fn TextChangeCollector::finish(
+/// The recorded events as one change against text of `old_length` UTF-16
+/// units. Validity is the caller's concern: projection settlement for a
+/// structural change, `finish_text_change` for an editor change.
+fn TextChangeCollector::change_set(
   self : TextChangeCollector,
-) -> Array[@text_change.Edit]? {
-  if !self.valid {
-    return None
-  }
-  Some(
-    self.events.map(event => {
-      match event {
-        Shown(at~, text~, ..) => { start: at, end: at, text, }
-        Hidden(start~, end~, ..) => { start, end, text: "", }
-      }
-    }),
-  )
+  old_length : Int32,
+) -> @text_change.ChangeSet {
+  let edits : Array[@text_change.Edit] = self.events.map(event => {
+    match event {
+      Shown(at~, text~, ..) => { start: at, end: at, text, }
+      Hidden(start~, end~, ..) => { start, end, text: "", }
+    }
+  })
+  change_set_from_sequential(old_length, edits[:])
 }
 
 ///|
 /// Internal synchronous publication boundary, owned by the editor facade.
-pub fn Document::begin_text_change(self : Document) -> Unit raise DocumentError {
-  self.ensure_projection_ready()
-  ignore(self.indexed_state.ensure(self.tree))
+/// Returns the UTF-16 length the change starts from.
+pub fn Document::begin_text_change(
+  self : Document,
+) -> Int32 raise DocumentError {
+  let old_length = self.utf16_len()
   if self.text_changes is Some(_) {
     abort("nested text change publication")
   }
   self.text_changes = Some(TextChangeCollector::new())
+  old_length
 }
 
 ///|
+/// The change since `begin_text_change`, which returned `old_length`.
 /// None invalidates the consumer; it never requests a snapshot fallback.
 pub fn Document::finish_text_change(
   self : Document,
-) -> Array[@text_change.Edit]? {
+  old_length : Int32,
+) -> @text_change.ChangeSet? {
   let collector = self.text_changes.unwrap()
   self.text_changes = None
-  collector.finish()
+  if collector.valid {
+    Some(collector.change_set(old_length))
+  } else {
+    None
+  }
 }
 
 ///|

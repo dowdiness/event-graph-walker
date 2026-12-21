@@ -288,13 +288,8 @@ fn ProjectionWorkspace::commit_and_project(
   doc.indexed_state.restore_cache(detached)
   let changes = TextChangeCollector::new()
   let publication = match doc.project_accepted(Some(changes)) {
-    Exact(old_length~) => {
-      // Exact settlement always leaves its own collector valid.
-      let edits = changes.finish().unwrap()
-      ProjectionPublication::Exact(
-        change_set_from_sequential(old_length, edits[:]),
-      )
-    }
+    Exact(old_length~) =>
+      ProjectionPublication::Exact(changes.change_set(old_length))
     SnapshotRequired => ProjectionPublication::SnapshotRequired
     Unavailable(error) => ProjectionPublication::Unavailable(error)
   }

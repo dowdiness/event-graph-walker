@@ -143,31 +143,21 @@ fn Editor::change(
     return Invalidated(Unavailable)
   }
   let before = self.version()
-  let before_len = try {
-    let length = self.state.inner.utf16_len()
-    self.state.inner.begin_text_change()
-    length
-  } catch {
+  let old_length = self.state.inner.begin_text_change() catch {
     error =>
       return self.invalidate_session(
         Engine(TextError::from_document_error(error, () => self.state.len())),
       )
   }
   let result = Ok(action()) catch { error => Err(error) }
-  let changes = self.state.inner.finish_text_change()
+  let changes = self.state.inner.finish_text_change(old_length)
   let after = self.version()
   match (changes, result) {
     (Some(changes), Ok(sync_report)) => {
       if origin is Remote && !changes.is_empty() {
         self.can_join = false
       }
-      Applied({
-        before,
-        after,
-        origin,
-        sync_report,
-        changes: @document.change_set_from_sequential(before_len, changes[:]),
-      })
+      Applied({ before, after, origin, sync_report, changes, })
     }
     _ => {
       let error = match result {
