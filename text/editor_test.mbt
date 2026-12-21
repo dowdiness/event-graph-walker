@@ -850,3 +850,25 @@ test "same text with different accepted history still advances the view version"
     is Rejected(StaleVersion),
   )
 }
+
+///|
+/// Replacing text with identical text changes nothing visible: the update is
+/// applied with an empty change, and undo still restores the same text.
+test "Editor identity replacement publishes an empty change and stays undoable" {
+  let editor = @text.Editor("identity")
+  let (text, _) = apply_editor_update(
+    "",
+    editor.edit(editor.version(), { start: 0, end: 0, text: "a😀b", }),
+  )
+  let (text, update) = apply_editor_update(
+    text,
+    editor.edit(editor.version(), { start: 1, end: 3, text: "😀", }),
+  )
+  assert_eq(text, "a😀b")
+  assert_true(update.edits().is_empty())
+  assert_eq(update.change_set(), @text_change.ChangeSet::empty(4))
+  assert_true(editor.can_undo())
+  let (text, _) = apply_editor_update(text, editor.undo())
+  assert_eq(text, "a😀b")
+  assert_eq(editor.snapshot().text, "a😀b")
+}
