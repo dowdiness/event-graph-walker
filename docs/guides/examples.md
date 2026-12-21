@@ -142,7 +142,22 @@ version is unchanged. Conflicting incoming operations do not replace previously
 accepted pending operations, but admission failures can retain committed progress;
 they are not a promise that the entire request left history unchanged.
 
-`SnapshotRequired` at the lower-level transition is not itself an Editor result.
+A host that shows remote changes as soon as they are accepted, rather than
+holding them back for a native input session, calls
+`apply_transition(message, limits?)` instead of `receive()`. It returns the
+lower-level `TextSyncTransition` uninspected, so admission (`admission_result()`)
+and publication (`publication()`) stay independent: an admission error can follow
+an `Exact` publication of committed progress. A nonempty `Exact` or a
+`SnapshotRequired` publication closes the open undo group, an empty `Exact`
+leaves it joinable, and `Unavailable` invalidates the session while still
+returning the transition. It refuses an invalidated session with
+`ProjectionRecoveryRequired` and a view held back by `accept_remote()` with
+`Internal`, before admitting anything. `export_all()`, `causal_view()` and
+`clear_undo()` complete the surface such a host needs.
+
+`SnapshotRequired` is never the result of an Editor method that returns `Edit`;
+only `apply_transition` hands the lower-level transition, and so that case, to
+the host.
 Editor warms projection indexes before collecting edits. Losing exact indexes
 during projection or rebuilding the projection during collection invalidates
 the collector, so Editor returns `Invalidated` rather than publishing incomplete

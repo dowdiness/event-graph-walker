@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Editor::apply_transition(message, limits?)` admits a remote message and
+  publishes it in the same step, returning the `TextSyncTransition` so hosts
+  can settle admission and publication independently. A visible change or a
+  required snapshot closes the open undo group; an empty change keeps it
+  joinable; an `Unavailable` publication invalidates the session but still
+  returns the transition. It requires an integrated view and refuses one held
+  back by `accept_remote`.
+- `Editor::export_all`, `Editor::causal_view` and `Editor::clear_undo`, so a
+  host can keep one `Editor` as its only document authority.
+
 ### Changed
 
 - Target MoonBit compiler/core `1.0.0-rc2+ca74ebe6d` in CI, `.agents/setup`
