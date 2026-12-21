@@ -27,14 +27,14 @@ publication, and fallible-reader changes. Text schema 2 is unchanged.
 Add the dependency using the MoonBit CLI:
 
 ```bash
-moon add dowdiness/event-graph-walker@0.11.0
+moon add dowdiness/event-graph-walker@0.12.0
 ```
 
 Or add it directly to your `moon.mod`:
 
 ```moonbit
 import {
-  "dowdiness/event-graph-walker@0.11.0",
+  "dowdiness/event-graph-walker@0.12.0",
 }
 ```
 

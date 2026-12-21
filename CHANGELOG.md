@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-21
+
 ### Breaking changes
 
 - Adopt `dowdiness/text_change@0.2.0` and remove the local `text/change_set.mbt`
