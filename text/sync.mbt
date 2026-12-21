@@ -1013,18 +1013,8 @@ pub fn SyncSession::apply_transition_with_limits(
   }
   let outcome = changes.outcome
   let publication = match changes.publication {
-    @document.ProjectionPublication::Exact(projected) => {
-      let effects : Array[TextEffect] = []
-      for effect in projected {
-        match effect {
-          @document.ProjectionEffect::Insert(position~, text~) =>
-            effects.push(TextEffect::Insert(Pos::at(position), text))
-          @document.ProjectionEffect::Delete(start~, end~) =>
-            effects.push(TextEffect::Delete(Range::from_ints(start, end)))
-        }
-      }
-      TextPublication::Exact(effects)
-    }
+    @document.ProjectionPublication::Exact(changes) =>
+      TextPublication::Exact(changes)
     @document.ProjectionPublication::SnapshotRequired =>
       TextPublication::SnapshotRequired
     @document.ProjectionPublication::Unavailable(error) =>

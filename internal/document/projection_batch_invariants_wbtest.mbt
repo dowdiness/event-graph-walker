@@ -1,65 +1,23 @@
 ///| Regression gates for delayed OrderTree publication inside project_all.
 
 ///|
-fn batch_assert_effect(
-  actual : ProjectionEffect,
-  expected : ProjectionEffect,
-) -> Unit raise {
-  match (actual, expected) {
-    (Insert(position=a, text=at), Insert(position=e, text=et)) => {
-      assert_eq(a, e)
-      assert_eq(at, et)
-    }
-    (Delete(start=a, end=b), Delete(start=c, end=d)) => {
-      assert_eq(a, c)
-      assert_eq(b, d)
-    }
-    _ => fail("batch projection changed the effect kind")
-  }
-}
-
-///|
-/// Reproduce the consumer contract independently of VisibleRun UTF-16 slicing.
-fn batch_replay_effects(
-  before : String,
-  effects : ArrayView[ProjectionEffect],
-) -> String raise {
-  let chars = before.to_array()
-  for effect in effects {
-    match effect {
-      Insert(position~, text~) => {
-        assert_true(position >= 0 && position <= chars.length())
-        let inserted = text.to_array()
-        assert_eq(inserted.length(), 1)
-        chars.insert(position, inserted[0])
-      }
-      Delete(start~, end~) => {
-        assert_true(start >= 0 && end <= chars.length())
-        assert_eq(end, start + 1)
-        ignore(chars.remove(start))
-      }
-    }
-  }
-  String::from_array(chars[:])
-}
-
-///|
+/// The published change must be expressed against `before` in UTF-16 code
+/// units and reproduce `after` exactly.
 fn batch_assert_exact(
   change : DocumentChanges,
   before : String,
-  expected : Array[ProjectionEffect],
+  expected : Array[@text_change.Edit],
   after : String,
 ) -> Unit raise {
   match change.publication {
-    Exact(effects) => {
-      assert_eq(effects.length(), expected.length())
-      for index = 0; index < effects.length(); index = index + 1 {
-        batch_assert_effect(effects[index], expected[index])
-      }
-      assert_eq(batch_replay_effects(before, effects), after)
+    Exact(changes) => {
+      assert_eq(changes.iter().collect(), expected)
+      assert_eq(changes.old_length, before.length())
+      assert_eq(changes.new_length, after.length())
+      assert_eq(changes.apply(before), after)
     }
     SnapshotRequired | Unavailable(_) =>
-      fail("warm valid batch must publish complete exact effects")
+      fail("warm valid batch must publish an exact change")
   }
 }
 
@@ -124,13 +82,7 @@ test "batch projection flushes an insert run before deleting inside it" {
   batch_assert_exact(
     change,
     before,
-    [
-      Insert(position=0, text="a"),
-      Insert(position=1, text="b"),
-      Insert(position=2, text="c"),
-      Insert(position=3, text="d"),
-      Delete(start=1, end=2),
-    ],
+    [{ start: 0, end: 0, text: "acd", }],
     "acd",
   )
   batch_assert_canonical(doc, "acd")
@@ -151,14 +103,7 @@ test "batch projection flushes before prepend and middle insertions" {
     batch_assert_exact(
       change,
       before,
-      [
-        Insert(position=0, text="a"),
-        Insert(position=1, text="b"),
-        Insert(position=2, text="c"),
-        Insert(position=3, text="d"),
-        Insert(position~, text="X"),
-        Insert(position=position + 1, text="Y"),
-      ],
+      [{ start: 0, end: 0, text: expected, }],
       expected,
     )
     batch_assert_canonical(doc, expected)
@@ -183,15 +128,7 @@ test "batch projection handles repeated hide show and unchanged visibility" {
   batch_assert_exact(
     change,
     before,
-    [
-      Insert(position=0, text="A"),
-      Insert(position=1, text="B"),
-      Insert(position=2, text="C"),
-      Delete(start=1, end=2),
-      Insert(position=1, text="B"),
-      Delete(start=1, end=2),
-      Insert(position=1, text="B"),
-    ],
+    [{ start: 0, end: 0, text: "ABC", }],
     "ABC",
   )
   batch_assert_canonical(doc, "ABC")
@@ -216,13 +153,7 @@ test "batch projection splits and deletes astral runs in scalar coordinates" {
   batch_assert_exact(
     change,
     before,
-    [
-      Insert(position=1, text="😀"),
-      Insert(position=2, text="🚀"),
-      Insert(position=3, text="𝄞"),
-      Insert(position=2, text="🧪"),
-      Delete(start=3, end=4),
-    ],
+    [{ start: 1, end: 1, text: "😀🧪𝄞", }],
     "L😀🧪𝄞🌱R",
   )
   batch_assert_canonical(doc, "L😀🧪𝄞🌱R")
@@ -237,7 +168,7 @@ test "batch projection consumes a pending drain larger than its incoming packet"
   let operations = source.get_all_ops()
   let doc = Document::new("batch-pending-destination")
   let pending = try! doc.apply_changes(operations[1:].to_owned())
-  assert_true(pending.publication is Exact(edits) && edits.is_empty())
+  assert_true(pending.publication is Exact(changes) && changes.is_empty())
   assert_eq(doc.pending_count(), 4)
   assert_true(doc.indexed_state.is_ready())
   let before = doc.to_text()
@@ -256,13 +187,7 @@ test "batch projection consumes a pending drain larger than its incoming packet"
   batch_assert_exact(
     change,
     before,
-    [
-      Insert(position=0, text="p"),
-      Insert(position=1, text="q"),
-      Insert(position=2, text="r"),
-      Insert(position=3, text="s"),
-      Delete(start=1, end=2),
-    ],
+    [{ start: 0, end: 0, text: "prs", }],
     "prs",
   )
   batch_assert_canonical(doc, "prs")
@@ -283,12 +208,10 @@ test "batch projection drops buffered effects after locator invariant failure" {
   // The missing identity is not needed while buffering x/y, but the following
   // delete cannot prove its rank. All earlier effects and the detached cache
   // must be discarded, while z must still reach the authoritative tree.
-  try! doc.begin_text_change()
   doc.indexed_state.ready.unwrap().locator.items.remove(0)
   let operations = source.get_all_ops()
   let change = try! doc.apply_changes(operations[baseline_count:].to_owned())
   assert_true(change.publication is SnapshotRequired)
-  assert_true(doc.finish_text_change() is None)
   assert_true(!doc.indexed_state.is_ready())
   assert_eq(doc.tree.to_text(), "Bxyz")
   batch_assert_canonical(doc, "Bxyz")
@@ -308,7 +231,9 @@ test "text publication replays Unicode chains deletions and visibility changes" 
       let mut mirror = "A🙂漢z"
       for phase in 0..<4 {
         let before_count = source.get_all_ops().length()
-        observed.begin_text_change()
+        if !remote {
+          source.begin_text_change()
+        }
         match phase {
           0 => ignore(source.insert(2, "🚀é🦀"))
           1 =>
@@ -324,24 +249,23 @@ test "text publication replays Unicode chains deletions and visibility changes" 
           2 => ignore(source.delete_by_lv(1))
           _ => ignore(source.undelete(1))
         }
-        if remote {
-          ignore(
-            receiver.apply_changes(
-              source.get_all_ops()[before_count:].to_owned(),
-            ),
+        let changes = if remote {
+          let change = receiver.apply_changes(
+            source.get_all_ops()[before_count:].to_owned(),
           )
+          guard change.publication is Exact(changes) else {
+            fail("expected exact publication")
+          }
+          changes
+        } else {
+          guard source.finish_text_change() is Some(changes) else {
+            fail("expected exact publication")
+          }
+          changes
         }
-        guard observed.finish_text_change() is Some(edits) else {
-          fail("expected exact publication")
-        }
-        assert_true(!edits.is_empty())
-        for edit in edits {
-          assert_true(edit.start >= 0 && edit.start <= edit.end)
-          assert_true(edit.end <= mirror.length())
-          mirror = mirror[:edit.start].to_owned() +
-            edit.text +
-            mirror[edit.end:].to_owned()
-        }
+        assert_true(!changes.is_empty())
+        assert_eq(changes.old_length, mirror.length())
+        mirror = changes.apply(mirror)
         let expected = match phase {
           0 => "A🙂🚀é🦀漢z"
           2 => "A漢z"
@@ -389,16 +313,11 @@ test "advance prunes displayed branches without losing shared ancestors or origi
 
   doc.begin_text_change()
   doc.advance_projection()
-  guard doc.finish_text_change() is Some(edits) else {
+  guard doc.finish_text_change() is Some(changes) else {
     fail("valid advancement must not fall back to recovery")
   }
-  let mut mirror = "RL"
-  for edit in edits {
-    mirror = mirror[:edit.start].to_owned() +
-      edit.text +
-      mirror[edit.end:].to_owned()
-  }
-  assert_eq(mirror, expected)
+  assert_eq(changes.old_length, "RL".length())
+  assert_eq(changes.apply("RL"), expected)
   batch_assert_canonical(doc, expected)
   assert_eq(doc.view_graph_version(), expected_version)
   assert_eq(displayed.ranges(), [("local", [(0U, 2U)])])
@@ -408,7 +327,7 @@ test "advance prunes displayed branches without losing shared ancestors or origi
   guard doc.finish_text_change() is Some(repeated) else {
     fail("repeated advancement must remain valid")
   }
-  assert_eq(repeated.length(), 0)
+  assert_eq(repeated, @text_change.ChangeSet::empty(expected.length()))
   assert_eq(doc.to_text(), expected)
   assert_eq(doc.view_graph_version(), expected_version)
 }
@@ -429,16 +348,22 @@ test "text publication distinguishes cold entry from index loss and recovery dur
       _ => ()
     }
     ignore(try! source.insert(1, "x"))
-    ignore(try! doc.apply_changes(source.get_all_ops()[count:].to_owned()))
+    // The editor-owned path: admit history, then advance the open change.
+    let incoming = source.get_all_ops()[count:]
+      .iter()
+      .map(op => try! @core.StructuralOp(op))
+      .collect()
+    ignore(try! doc.admit_structural_changes(incoming[:], 100))
+    try! doc.advance_projection()
     let changes = doc.finish_text_change()
     if scenario == "cold" {
-      guard changes is Some(edits) else {
+      guard changes is Some(changes) else {
         fail("cold indexes are warmed at entry")
       }
-      assert_eq(edits.length(), 1)
-      assert_eq(edits[0].start, 2)
-      assert_eq(edits[0].end, 2)
-      assert_eq(edits[0].text, "x")
+      assert_eq(
+        changes,
+        @text_change.ChangeSet::insert(old_length=2, at=2, text="x"),
+      )
     } else {
       assert_true(changes is None)
     }

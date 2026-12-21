@@ -99,7 +99,7 @@ test "application failures invalidate regardless of error type or origin" {
 }
 
 ///|
-test "TextUpdate derivation agrees with replay for descending overlapping and ascending edits" {
+test "sequential derivation agrees with replay for descending overlapping and ascending edits" {
   let source = "a🙂b"
   for start in [0, 1, 3, 4] {
     for end in [0, 1, 3, 4] {
@@ -121,21 +121,13 @@ test "TextUpdate derivation agrees with replay for descending overlapping and as
               let expected = middle[:a].to_owned() +
                 inserted +
                 middle[z:].to_owned()
-              let update : TextUpdate = {
-                before: Version::empty(),
-                after: Version::empty(),
-                before_len: source.length(),
-                origin: Local(None),
-                sync_report: None,
-                changes: [
-                  { start, end, text, },
-                  { start: a, end: z, text: inserted, },
-                ],
-                composed: None,
-              }
+              let changes = @document.change_set_from_sequential(
+                source.length(),
+                [{ start, end, text, }, { start: a, end: z, text: inserted, }],
+              )
               let result = StringBuilder()
               let mut position = 0
-              for section in update.change_set().sections() {
+              for section in changes.sections() {
                 match section {
                   Keep(n) => {
                     result.write_string(

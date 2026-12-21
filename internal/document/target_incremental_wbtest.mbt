@@ -123,7 +123,10 @@ test "cold valid projection publishes snapshot and lazily builds paired index" {
   assert_indexed_state_matches_tree(doc)
   let duplicate = doc.apply_changes(source.get_all_ops())
   match duplicate.publication {
-    Exact(edits) => assert_eq(edits.length(), 0)
+    Exact(changes) => {
+      assert_true(changes.is_empty())
+      assert_eq(changes.old_length, "😀a".length())
+    }
     _ => fail("duplicate publication must own exact empty edits")
   }
 }

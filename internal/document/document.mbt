@@ -31,7 +31,7 @@ pub struct Document {
   priv mut projection_health : ProjectionHealth
   // Package-local change application hooks used only by white-box boundary tests.
   priv mut apply_changes_hooks : ApplyChangesBoundaryHooks?
-  priv mut text_changes : TextChangeCollector?
+  priv mut text_changes : OpenTextChange?
 }
 
 ///|
@@ -259,7 +259,7 @@ pub fn Document::insert(
       }
     }
     let utf16_position = match self.text_changes {
-      Some(changes) if changes.valid =>
+      Some({ collector, .. }) if collector.valid =>
         Some(self.indexed_state.utf16_at(current_pos))
       _ => None
     }
@@ -293,7 +293,8 @@ pub fn Document::insert(
       self.invalidate_text_change()
     }
     match (self.text_changes, utf16_position) {
-      (Some(changes), Some(position)) => changes.insert(position, ch_str)
+      (Some({ collector, .. }), Some(position)) =>
+        collector.insert(op.lv(), position, ch_str)
       _ => ()
     }
     last_op = Some(op)
@@ -414,8 +415,9 @@ pub fn Document::delete(
   }
 
   match self.text_changes {
-    Some(changes) =>
-      changes.delete(
+    Some({ collector, .. }) =>
+      collector.delete(
+        target_lv,
         self.indexed_state.utf16_at(position),
         self.indexed_state.utf16_at(position + 1),
       )
@@ -466,7 +468,7 @@ pub fn Document::delete_range(
   // stale cache behind.
   let indexed = IndexedState::from_snapshot(self.indexed_state.take_cache())
   let utf16_start = match self.text_changes {
-    Some(changes) if changes.valid => indexed.utf16_at(start)
+    Some({ collector, .. }) if collector.valid => indexed.utf16_at(start)
     _ => 0
   }
   for lv in target_lvs {
@@ -478,8 +480,9 @@ pub fn Document::delete_range(
     // projection so a post-commit failure leaves the projection unavailable.
     self.project_local_target(op, record=false)
     match self.text_changes {
-      Some(changes) if changes.valid =>
-        changes.delete(
+      Some({ collector, .. }) if collector.valid =>
+        collector.delete(
+          lv,
           utf16_start,
           utf16_start + self.tree.get(@fugue.Lv(lv)).unwrap().content.length(),
         )
@@ -648,6 +651,7 @@ fn Document::project_remote_ops(
   self : Document,
   applied_ops : ArrayView[@core.Op],
   workspace : ProjectionWorkspace,
+  changes : TextChangeCollector?,
 ) -> Unit raise DocumentError {
   if applied_ops.length() == 0 {
     return
@@ -662,7 +666,7 @@ fn Document::project_remote_ops(
     None => ()
   }
   let cg = self.oplog.causal_graph()
-  workspace.project_all(self.tree, applied_ops, cg, self.text_changes)
+  workspace.project_all(self.tree, applied_ops, cg, changes)
 }
 
 ///|
@@ -816,8 +820,9 @@ fn Document::project_local_target(
       Some(position) => {
         if record {
           match self.text_changes {
-            Some(changes) =>
-              changes.delete(
+            Some({ collector, .. }) =>
+              collector.delete(
+                lv.0,
                 indexed.utf16_at(position),
                 indexed.utf16_at(position + 1),
               )
@@ -839,8 +844,8 @@ fn Document::project_local_target(
         })
         if record {
           match (self.text_changes, position) {
-            (Some(changes), Some(position)) =>
-              changes.insert(indexed.utf16_at(position), item.content)
+            (Some({ collector, .. }), Some(position)) =>
+              collector.insert(lv.0, indexed.utf16_at(position), item.content)
             _ => ()
           }
         }

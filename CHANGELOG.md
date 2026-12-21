@@ -20,6 +20,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   variants; range and UTF-16 validation errors are now unified under
   `EditError::InvalidChange(@text_change.ChangeError)` (`OutOfBounds` and
   `InvalidText`).
+- `TextPublication::Exact` now carries one `@text_change.ChangeSet` instead of
+  `Array[TextEffect]`, and `TextEffect` is removed. The change is in UTF-16
+  code units against the visible text at `version_before()`, with all edits in
+  that one base coordinate space, so it can be passed directly to
+  `ChangeSet`-based consumers such as an incremental parser. Duplicate,
+  pending-only, and losing deliveries, and edits cancelled within the same
+  delivery, publish an empty change
+  whose `old_length` is the current UTF-16 length. Replace effect replay with
+  `changes.apply(text_before)`, and scalar `Pos`/`Range` handling with UTF-16
+  offsets. `SnapshotRequired` and `Unavailable(error)` are unchanged.
+- `TextUpdate` now records only its `change_set()`. The sequential
+  `TextUpdate::edits()` and the redundant `before_len` field are removed; use
+  `change_set()` and `change_set().old_length`. A hide and re-show of the same
+  item cancels when nothing changes in between, while replacing text with equal
+  text inserts new items and is published as a replacement. A receive whose
+  change is empty no longer ends `JoinPrevious` eligibility.
 
 ### Changed
 

@@ -8,83 +8,20 @@ pub struct TextSnapshot {
 }
 
 ///|
-/// Apply edits in order to the text at `before`, then advance to `after`.
+/// One applied change: `change_set()` turns the text at `before` into the text
+/// at `after`, in UTF-16 code units against the text at `before`.
 pub struct TextUpdate {
   before : Version
   after : Version
-  before_len : Int32
   origin : UpdateOrigin
   sync_report : SyncReport?
-  priv changes : Array[@text_change.Edit]
-  priv mut composed : @text_change.ChangeSet?
+  priv changes : @text_change.ChangeSet
 }
 
 ///|
-pub fn TextUpdate::edits(self : TextUpdate) -> ArrayView[@text_change.Edit] {
-  self.changes[:]
-}
-
-///|
-/// Derived lazily from the applied sequential edits, never from a snapshot diff.
+/// Derived from the applied visibility changes, never from a snapshot diff.
 pub fn TextUpdate::change_set(self : TextUpdate) -> @text_change.ChangeSet {
-  if self.composed is Some(changes) {
-    return changes
-  }
-  let changes = match self.changes {
-    [] => try! @text_change.ChangeSet::empty(self.before_len)
-    [edit] =>
-      try! @text_change.ChangeSet::replace(
-        old_length=self.before_len,
-        start=edit.start,
-        end=edit.end,
-        text=edit.text,
-      )
-    _ => {
-      // A nonoverlapping right-to-left sequence already uses base coordinates.
-      // Checking starts alone is insufficient: a later range may overlap an
-      // earlier replacement. Derive only from the actual edits, regardless of origin.
-      let mut boundary = self.before_len
-      let mut descending = true
-      for edit in self.changes {
-        if edit.end > boundary {
-          descending = false
-          break
-        }
-        boundary = edit.start
-      }
-      if descending {
-        let sections : Array[@text_change.Section] = Array(
-          capacity=self.changes.length() * 2 + 1,
-        )
-        let mut position = 0
-        for edit in self.changes.rev_iter() {
-          if edit.start > position {
-            sections.push(Keep(edit.start - position))
-          }
-          sections.push(Replace(edit.end - edit.start, edit.text))
-          position = edit.end
-        }
-        if self.before_len > position {
-          sections.push(Keep(self.before_len - position))
-        }
-        try! @text_change.ChangeSet::from_sections(sections[:])
-      } else {
-        let mut changes = try! @text_change.ChangeSet::empty(self.before_len)
-        for edit in self.changes {
-          let step = try! @text_change.ChangeSet::replace(
-            old_length=changes.new_length,
-            start=edit.start,
-            end=edit.end,
-            text=edit.text,
-          )
-          changes = try! changes.compose(step)
-        }
-        changes
-      }
-    }
-  }
-  self.composed = Some(changes)
-  changes
+  self.changes
 }
 
 ///|
@@ -206,11 +143,7 @@ fn Editor::change(
     return Invalidated(Unavailable)
   }
   let before = self.version()
-  let before_len = try {
-    let length = self.state.inner.utf16_len()
-    self.state.inner.begin_text_change()
-    length
-  } catch {
+  self.state.inner.begin_text_change() catch {
     error =>
       return self.invalidate_session(
         Engine(TextError::from_document_error(error, () => self.state.len())),
@@ -224,15 +157,7 @@ fn Editor::change(
       if origin is Remote && !changes.is_empty() {
         self.can_join = false
       }
-      Applied({
-        before,
-        after,
-        before_len,
-        origin,
-        sync_report,
-        composed: None,
-        changes,
-      })
+      Applied({ before, after, origin, sync_report, changes, })
     }
     _ => {
       let error = match result {

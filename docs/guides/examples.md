@@ -32,12 +32,13 @@ let result = editor.edit(initial.version, {
 })
 match result {
   Applied(update) => {
-    // Apply each edit to the view at update.before, in order.
-    // start/end are half-open UTF-16 offsets in the progressively updated text.
-    for edit in update.edits() {
+    // One change against the view at update.before, in UTF-16 code units.
+    // Hand it to any ChangeSet consumer, e.g. parser.apply_changes(changes).
+    let changes = update.change_set()
+    for edit in changes.iter() {
       println("replace \{edit.start}..\{edit.end} with \{edit.text}")
     }
-    // Only then advance the view's version to update.after.
+    // Then advance the view's version to update.after.
   }
   Rejected(_) => () // The visible document and causal version are unchanged.
   Invalidated(_) => abort("Editor invalidated; reopen explicitly before rendering")
@@ -78,7 +79,7 @@ validated before applying any, then applied right-to-left inside one publication
 boundary. It never invokes the public single-edit method in a loop.
 
 `undo=NewGroup` is the default. `JoinPrevious` joins only if the preceding local
-history group is still eligible. Receive with nonempty `edits()`,
+history group is still eligible. Receive with a nonempty `change_set()`,
 Undo/Redo, and nonempty `NoHistory` edits end that eligibility. With no eligible
 group, joining creates a new one. Rejected and empty local requests leave it
 unchanged, as do empty receives (including duplicates and pending-only packets).
@@ -93,55 +94,33 @@ time-based typing decisions. Remote changes never enter the local Undo history.
 Version equality establishes the document state, not user identity; do not reuse
 a version across unrelated documents.
 
-Normal updates contain authority-produced edits, coalesced for adjacent changes.
-They never request a full-text diff, including Undo/Redo. `snapshot()` is an
-explicit initialization/read operation, not a fallback for missing effects.
-No-op or dependency-blocked receives can return an empty update.
-
-`TextUpdate.edits()` remains the sole applied-edit record, in sequential UTF-16
-coordinates. `before_len` records the old UTF-16 length from the projection index
-without materializing text. `change_set()` lazily derives and caches a normalized
-base-coordinate change set; it does not retain the Editor or a text snapshot.
-Nonoverlapping descending edits already use base coordinates: after checking
-that each edit's end is at most the preceding edit's start, derivation constructs
-sections in one reverse pass. This applies to actual edits from any origin,
-including qualifying receives. Other sequences use the general composition fold.
-The direct path visits O(k) sections; concatenating inserted strings still has
-its backend-dependent cost. It never substitutes the original command input
-for the applied-edit record.
+Each update carries one normalized `ChangeSet` against the text at `before`.
+The projection records one event per item whose visibility changed, cancels a
+hide and re-show of the same item that become adjacent, and composes the rest
+pairwise. Updates never request a full-text diff, including Undo/Redo.
+`snapshot()` is an explicit initialization/read operation, not a fallback for
+missing changes. No-op or dependency-blocked receives return an empty change
+whose `old_length` is the current UTF-16 length. A replacement with equal text
+inserts new items, so it is published as a real replacement.
 `ChangeSet::compose(next)` composes A→B with B→C and rejects incompatible lengths.
 It can check boundaries within inserted text; only the editor can validate
 boundaries in an otherwise unknown base document. Composition scans sections,
 not unchanged document text. Repeated folding can revisit earlier sections;
 this API does not promise linear total cost for arbitrarily many sequential edits.
 
-The isolated first-derivation benchmark is
+The isolated derivation benchmark is
 `moon bench text/change_set_benchmark_wbtest.mbt --target js --release`.
-In this orb, removing repeated validation of already-validated composition
-output reduced a 1,048,576-unit ASCII insertion followed by 1,000 appends from
-3.16s to 2.32ms (ten benchmark samples, mean). The 1,000-appends-only control
-changed from 1.82ms to 0.307ms. These exclude CRDT setup, transport, parsing and
-rendering, and are not cross-backend or end-to-end claims. JavaScript may retain
-concatenated strings without eagerly flattening them.
-The separate 1,000-disjoint-descending-replacements case took 63.23ms after that
-fix (69.52ms in the later comparison), then 0.102ms with direct descending
-derivation. Actual Editor outputs on a 2,000-unit document reproduce the cost:
-1,000 replacements through edit_many took 117.30 → 0.101ms to derive;
-the corresponding receive output took 107.57 → 0.118ms. One/four-replacement
-edit_many outputs took 0.645 → 0.180µs / 3.34 → 0.496µs. All exclude edit/receive
-execution and reset the derived cache on each sample. Each actual-output case
-checks normalized equality with its independently constructed input ChangeSet.
-Node CPU sampling of the synthetic descending case before specialization
-attributed non-idle self time to compose (27%), change_set (16.2%), array push
-(13.9%), normalization (13.8%), and GC (11.9%). This includes runtime/warmup
-and is sampling attribution, not exclusive phase timing of a single 63ms call.
-No balanced composition structure is implemented; arbitrary-order folds retain
-their existing worst-case complexity.
+Derivation composes the recorded steps pairwise, level by level, so each level
+traverses sections once and arbitrary edit orders cost O(k log k) section work
+for k steps, plus the string concatenation of inserted text. Earlier
+order-specific fast paths and the lazily cached derivation were removed; the
+benchmarks exclude CRDT setup, transport, parsing and rendering, and are not
+cross-backend or end-to-end claims.
 
 Every update identifies its cause as `Local(label)`, `Remote`, `Undo`, or `Redo`.
 `sync_report` is `Some(SyncReport)` for every successful receive and `None` for
 local edits, Undo and Redo. Its applied, duplicate and pending operation counts
-remain available even when `edits()` is empty.
+remain available even when `change_set()` is empty.
 The optional `label` is application metadata, not a grouping rule or a network
 field. Consumers can suppress automatic correction for `Remote` without tracing
 the call site. Transport and causal authority remain `SyncMessage`, not ChangeSet.
@@ -167,7 +146,7 @@ they are not a promise that the entire request left history unchanged.
 Editor warms projection indexes before collecting edits. Losing exact indexes
 during projection or rebuilding the projection during collection invalidates
 the collector, so Editor returns `Invalidated` rather than publishing incomplete
-edits. An error obtaining `before_len` also returns `Invalidated` before invoking
+edits. An error obtaining the starting UTF-16 length also returns `Invalidated` before invoking
 the action. Fault-injection tests cover recovery paths; they do not prove that
 every possible valid packet is incapable of exposing an indexing defect.
 

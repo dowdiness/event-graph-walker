@@ -201,7 +201,9 @@ test "P2 red partial prefixes project only the committed receipt prefix" {
         fail("injected partial boundary must remain partial")
     }
     match change.publication {
-      Exact(edits) if edits.length() == failed_index => ()
+      Exact(changes) if changes.old_length == 0 &&
+        changes.new_length == failed_index &&
+        changes.apply("") == doc.to_text() => ()
       _ => fail("partial projection status must follow committed prefix")
     }
   }
