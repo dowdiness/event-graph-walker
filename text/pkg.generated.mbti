@@ -19,6 +19,7 @@ pub(all) suberror EditError {
   Engine(TextError)
   Undo(@undo.UndoError)
 }
+pub impl Show for EditError
 
 pub(all) suberror TextError {
   EmptyReplicaId
@@ -34,6 +35,7 @@ pub fn TextError::debug(Self) -> String
 pub fn TextError::help(Self) -> String
 pub fn TextError::is_retryable(Self) -> Bool
 pub fn TextError::message(Self) -> String
+pub impl Show for TextError
 
 // Types and methods
 pub struct Admission {

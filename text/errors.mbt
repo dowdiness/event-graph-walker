@@ -40,6 +40,12 @@ pub fn TextError::message(self : TextError) -> String {
 }
 
 ///|
+/// Displays the user-facing message, so `Error::to_string` keeps the payload.
+pub impl Show for TextError with fn output(self, logger) {
+  logger.write_string(self.message())
+}
+
+///|
 /// Actionable guidance for the user
 pub fn TextError::help(self : TextError) -> String {
   match self {

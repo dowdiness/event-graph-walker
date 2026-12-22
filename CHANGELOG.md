@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `TextError`, `EditError` and `UndoError` implement `Show`. Converting one
+  with `Error::to_string()` now yields its message and payload instead of the
+  bare constructor path (`…text.EditError.Engine`), so hosts that wrap these
+  errors as `Failure` keep the cause. `EditError` displays its nested
+  `ChangeError`, `TextError` or `UndoError` message.
+
 ## [0.13.0] - 2026-12-22
 
 ### Added

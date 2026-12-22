@@ -71,6 +71,12 @@ pub fn UndoError::message(self : UndoError) -> String {
 }
 
 ///|
+/// Displays the message, so `Error::to_string` keeps the detail.
+pub impl Show for UndoError with fn output(self, logger) {
+  logger.write_string(self.message())
+}
+
+///|
 // All undo errors are non-retryable by design.
 pub fn UndoError::is_retryable(self : UndoError) -> Bool {
   ignore(self)

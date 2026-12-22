@@ -13,6 +13,7 @@ pub(all) suberror UndoError {
 }
 pub fn UndoError::is_retryable(Self) -> Bool
 pub fn UndoError::message(Self) -> String
+pub impl Show for UndoError
 
 // Types and methods
 #derive(Eq, @debug.Debug)
