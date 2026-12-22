@@ -776,3 +776,9 @@ test "no-op undo preserves tracking state and recordability" {
   inspect(mgr.undo(doc), content="true")
   inspect(doc.text(), content="")
 }
+
+///|
+test "undo errors display their detail through Error::to_string" {
+  let error : Error = @undo.UndoError::Internal(detail="missing item 4")
+  assert_eq(error.to_string(), "Internal undo error: missing item 4")
+}
