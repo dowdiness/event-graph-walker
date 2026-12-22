@@ -51,6 +51,22 @@ pub(all) suberror EditError {
 }
 
 ///|
+/// Displays the rejected condition and its nested cause.
+pub impl Show for EditError with fn output(self, logger) {
+  match self {
+    InvalidChange(error) => logger.write_string("Invalid change: \{error}")
+    StaleVersion =>
+      logger.write_string(
+        "Stale version: the edit's base is not the current view",
+      )
+    Unavailable =>
+      logger.write_string("Editor unavailable: reopen the view before editing")
+    Engine(error) => logger.write_string(error.message())
+    Undo(error) => logger.write_string(error.message())
+  }
+}
+
+///|
 /// Rejected requests leave visible text and causal version unchanged.
 /// Invalidated means the caller
 /// must stop using its projection AND this session; history may have advanced.

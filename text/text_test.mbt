@@ -341,7 +341,7 @@ test "Failure::LimitExceeded is not retryable" {
   inspect(err.is_retryable(), content="false")
   inspect(
     err.message(),
-    content="Sync failed: DecodedOperations limit 10 exceeded by 11",
+    content="Sync failed: DecodedOperations limit 10 exceeded: got 11",
   )
 }
 
