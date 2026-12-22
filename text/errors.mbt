@@ -32,7 +32,7 @@ pub fn TextError::message(self : TextError) -> String {
     SyncFailed(@sync.Failure::ConflictingIdentity(replica_id~, sequence~)) =>
       "Sync failed: conflicting identity - \{replica_id}:\{sequence}"
     SyncFailed(@sync.Failure::LimitExceeded(kind~, limit~, actual~)) =>
-      "Sync failed: \{kind} limit \{limit} exceeded by \{actual}"
+      "Sync failed: \{kind} limit \{limit} exceeded: got \{actual}"
     VersionNotFound => "Version not found in document history"
     ProjectionRecoveryRequired => "Document projection recovery required"
     Internal(detail~) => "Internal error: \{detail}"
