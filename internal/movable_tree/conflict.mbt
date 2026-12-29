@@ -89,10 +89,10 @@ priv struct LogEntry {
 /// a globally unique agent id and a monotonically increasing Lamport clock, this
 /// pair identifies an op uniquely; applying the same op twice would otherwise
 /// corrupt the log.
-pub struct TreeOpLog {
-  priv entries : Array[LogEntry]
-  priv seen : Map[String, Bool]
-  priv mut ordering_comparisons : Int32
+struct TreeOpLog {
+  entries : Array[LogEntry]
+  seen : Map[String, Bool]
+  mut ordering_comparisons : Int32
 }
 
 ///|

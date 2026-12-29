@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dowdiness/event-graph-walker/internal/causal_graph"
 
 import {
@@ -27,9 +27,7 @@ pub suberror GraphVersionError {
 }
 
 // Types and methods
-pub struct CausalGraph {
-  // private fields
-}
+type CausalGraph
 pub fn CausalGraph::add_version(Self, Array[Int32], String) -> Int32 raise CausalGraphError
 pub fn CausalGraph::add_version_with_seq(Self, Array[Int32], String, Int32) -> Int32 raise CausalGraphError
 pub fn CausalGraph::children_counts(Self) -> Array[Int32]
@@ -59,9 +57,7 @@ pub fn Direction::equal(Self, Self) -> Bool
 pub fn Direction::not_equal(Self, Self) -> Bool
 
 #derive(Eq, Hash, @debug.Debug)
-pub struct GraphVersion {
-  // private fields
-}
+type GraphVersion
 pub fn GraphVersion::contains(Self, @core.RawVersion) -> Bool
 pub fn GraphVersion::from_parts(Array[@core.RawVersion], Array[(String, Array[(UInt32, UInt32)])]) -> Self raise GraphVersionError
 pub fn GraphVersion::frontier(Self) -> Array[@core.RawVersion]
@@ -69,9 +65,7 @@ pub fn GraphVersion::ranges(Self) -> Array[(String, Array[(UInt32, UInt32)])]
 pub fn GraphVersion::subtract_ranges(Self, Self) -> Array[(String, Array[(UInt32, UInt32)])]
 
 #derive(Eq, @debug.Debug)
-pub struct RangeSet {
-  // private fields
-}
+type RangeSet
 pub fn RangeSet::cardinality(Self) -> Int32
 pub fn RangeSet::contains(Self, Int32) -> Bool
 pub fn RangeSet::equal(Self, Self) -> Bool
@@ -102,9 +96,7 @@ pub impl Show for VersionVector
 pub impl @quickcheck.Arbitrary for VersionVector
 pub impl @shrink.Shrink for VersionVector
 
-pub struct ViewVersion {
-  // private fields
-}
+type ViewVersion
 pub fn ViewVersion::ViewVersion(GraphVersion) -> Self
 pub fn ViewVersion::advance(Self, CausalGraph, RangeSet) -> Unit
 pub fn ViewVersion::append(Self, @core.RawVersion) -> Unit

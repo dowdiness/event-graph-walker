@@ -28,9 +28,9 @@ pub fn Pos::value(self : Pos) -> Int32 {
 ///
 /// `start` is inclusive, `end` is exclusive (half-open interval).
 #derive(Debug, Eq)
-pub struct Range {
-  priv start : Pos
-  priv end : Pos
+struct Range {
+  start : Pos
+  end : Pos
 }
 
 ///|

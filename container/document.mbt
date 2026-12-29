@@ -464,30 +464,30 @@ fn compare_property_ops(
 }
 
 ///|
-pub struct Document {
-  priv tree : @mt.MovableTree
-  priv log : @mt.TreeOpLog
-  priv graph : @cg.CausalGraph
-  priv agent_id : String
-  priv mut next_counter : Int32
-  priv mut lamport_clock : Int32
-  priv ops : Array[@mt.TreeOp]
-  priv seen_ops : Map[String, Bool]
-  priv text_ops : Array[BlockTextOp]
-  priv seen_text_ops : Map[String, Bool]
-  priv sync_ops_by_version : Map[String, SyncOpRecord]
-  priv seen_sync_versions : Map[String, Bool]
-  priv mut pending_sync_ops : Array[PendingSyncOp]
-  priv pending_text_ops : Map[String, Array[BlockTextOp]]
-  priv property_state : Map[PropertyKey, @mt.TreePropertyOp]
-  priv blocks : Map[@mt.TreeNodeId, TextBlock]
-  priv undo_stack : Array[UndoGroup]
-  priv redo_stack : Array[UndoGroup]
-  priv mut txn_depth : Int32
-  priv txn_buffer : Array[UndoItem]
-  priv mut tracking_enabled : Bool
-  priv mut undo_execution_mode : Bool
-  priv sync_limits : @sync.Limits
+struct Document {
+  tree : @mt.MovableTree
+  log : @mt.TreeOpLog
+  graph : @cg.CausalGraph
+  agent_id : String
+  mut next_counter : Int32
+  mut lamport_clock : Int32
+  ops : Array[@mt.TreeOp]
+  seen_ops : Map[String, Bool]
+  text_ops : Array[BlockTextOp]
+  seen_text_ops : Map[String, Bool]
+  sync_ops_by_version : Map[String, SyncOpRecord]
+  seen_sync_versions : Map[String, Bool]
+  mut pending_sync_ops : Array[PendingSyncOp]
+  pending_text_ops : Map[String, Array[BlockTextOp]]
+  property_state : Map[PropertyKey, @mt.TreePropertyOp]
+  blocks : Map[@mt.TreeNodeId, TextBlock]
+  undo_stack : Array[UndoGroup]
+  redo_stack : Array[UndoGroup]
+  mut txn_depth : Int32
+  txn_buffer : Array[UndoItem]
+  mut tracking_enabled : Bool
+  mut undo_execution_mode : Bool
+  sync_limits : @sync.Limits
 }
 
 ///|

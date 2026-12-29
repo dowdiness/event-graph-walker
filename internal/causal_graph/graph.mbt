@@ -1,12 +1,12 @@
 ///|
 /// Append-only causal intervals. Every parent LV precedes its child LV.
-pub struct CausalGraph {
-  priv runs : Array[CausalRun]
-  priv agent_runs : Map[String, IdentityIndex]
-  priv mut next_lv : Int32
-  priv mut frontier : @core.Frontier
-  priv agent_seqs : Map[String, Int32]
-  priv mut version_cache : GraphVersionCache
+struct CausalGraph {
+  runs : Array[CausalRun]
+  agent_runs : Map[String, IdentityIndex]
+  mut next_lv : Int32
+  mut frontier : @core.Frontier
+  agent_seqs : Map[String, Int32]
+  mut version_cache : GraphVersionCache
 }
 
 ///|

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dowdiness/event-graph-walker/text"
 
 import {
@@ -51,9 +51,7 @@ pub(all) enum Edit {
   Invalidated(EditError)
 }
 
-pub struct Editor {
-  // private fields
-}
+type Editor
 pub fn Editor::Editor(String) -> Self raise TextError
 pub fn Editor::accept_remote(Self, SyncMessage) -> Admission
 pub fn Editor::advance_view(Self) -> Edit
@@ -82,9 +80,7 @@ pub fn Pos::at(Int32) -> Self
 pub fn Pos::value(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
-pub struct Range {
-  // private fields
-}
+type Range
 pub fn Range::end(Self) -> Pos
 pub fn Range::from_ints(Int32, Int32) -> Self raise TextError
 pub fn Range::new(Pos, Pos) -> Self raise TextError
@@ -158,9 +154,7 @@ pub impl @undo.Undoable for TextState
 pub impl Show for TextState
 pub impl @debug.Debug for TextState
 
-pub struct TextSyncTransition {
-  // private fields
-}
+type TextSyncTransition
 pub fn TextSyncTransition::admission_result(Self) -> Result[SyncReport, TextError]
 pub fn TextSyncTransition::publication(Self) -> TextPublication
 pub fn TextSyncTransition::report(Self) -> SyncReport raise TextError

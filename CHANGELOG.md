@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Target MoonBit compiler/core `1.0.0-rc3+59b6157b9` in CI, `.agents/setup`
+  and the contributor docs. Types whose fields were all private are now
+  declared without `pub`, as rc3 asks. Their fields were never accessible, so
+  callers do not change.
+
 ## [0.13.1] - 2026-12-22
 
 ### Fixed

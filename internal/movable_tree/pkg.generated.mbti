@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dowdiness/event-graph-walker/internal/movable_tree"
 
 import {
@@ -14,9 +14,7 @@ pub let trash_id : TreeNodeId
 // Errors
 
 // Types and methods
-pub struct MovableTree {
-  // private fields
-}
+type MovableTree
 pub fn MovableTree::apply_create(Self, TreeNodeId, TreeNodeId, @fractional_index.FractionalIndex) -> Unit
 pub fn MovableTree::apply_move(Self, TreeNodeId, TreeNodeId, @fractional_index.FractionalIndex) -> Unit
 pub fn MovableTree::children(Self, TreeNodeId) -> Array[TreeNodeId]
@@ -62,9 +60,7 @@ pub(all) enum TreeOp {
   SetProperty(TreePropertyOp)
 }
 
-pub struct TreeOpLog {
-  // private fields
-}
+type TreeOpLog
 pub fn TreeOpLog::all_ops(Self) -> Array[TreeMoveOp]
 pub fn TreeOpLog::apply(Self, MovableTree, TreeMoveOp) -> Unit
 pub fn TreeOpLog::copy(Self) -> Self

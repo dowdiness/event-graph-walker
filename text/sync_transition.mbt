@@ -11,11 +11,11 @@ pub(all) enum TextPublication {
 }
 
 ///|
-pub struct TextSyncTransition {
-  priv version_before : Version
-  priv version_after : Version
-  priv publication : TextPublication
-  priv result : Result[SyncReport, TextError]
+struct TextSyncTransition {
+  version_before : Version
+  version_after : Version
+  publication : TextPublication
+  result : Result[SyncReport, TextError]
 }
 
 ///|

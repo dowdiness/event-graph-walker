@@ -17,14 +17,14 @@ pub impl Show for OpContent with fn output(self, logger) {
 ///|
 /// Operation structure with causal and FugueMax metadata
 #derive(Debug, ToJson)
-pub struct Op {
-  priv lv : Int32 // Local version when this op was created
-  priv parents : Array[RawVersion] // Causal dependencies (frontier)
-  priv agent : String // Agent that created this operation
-  priv seq : Int32 // Sequence number for this agent
-  priv content : OpContent // Operation content
-  priv origin_left : RawVersion? // FugueMax: item to the left
-  priv origin_right : RawVersion? // FugueMax: item to the right
+struct Op {
+  lv : Int32 // Local version when this op was created
+  parents : Array[RawVersion] // Causal dependencies (frontier)
+  agent : String // Agent that created this operation
+  seq : Int32 // Sequence number for this agent
+  content : OpContent // Operation content
+  origin_left : RawVersion? // FugueMax: item to the left
+  origin_right : RawVersion? // FugueMax: item to the right
 }
 
 ///|

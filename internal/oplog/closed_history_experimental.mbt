@@ -1,10 +1,10 @@
 ///| Complete offline Text history proof. No live pending/planned state is imported.
 
 ///|
-pub struct ClosedHistory {
-  priv graph : @causal_graph.CausalGraph
-  priv operations : Array[@core.Op]
-  priv mut consumed : Bool
+struct ClosedHistory {
+  graph : @causal_graph.CausalGraph
+  operations : Array[@core.Op]
+  mut consumed : Bool
 }
 
 ///|

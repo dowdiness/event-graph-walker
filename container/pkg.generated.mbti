@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dowdiness/event-graph-walker/container"
 
 import {
@@ -23,9 +23,7 @@ pub(all) suberror DocumentError {
 }
 
 // Types and methods
-pub struct Document {
-  // private fields
-}
+type Document
 pub fn Document::can_redo(Self) -> Bool
 pub fn Document::can_undo(Self) -> Bool
 pub fn Document::causal_view(Self) -> @history.CausalView

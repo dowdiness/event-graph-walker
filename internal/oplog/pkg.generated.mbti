@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dowdiness/event-graph-walker/internal/oplog"
 
 import {
@@ -30,9 +30,7 @@ pub(all) suberror OpLogError {
 }
 
 // Types and methods
-pub struct ApplyChanges {
-  // private fields
-}
+type ApplyChanges
 pub fn ApplyChanges::ApplyChanges(OpLog, Array[@core.Op], max_pending? : Int32, max_pending_after_complete? : Int32) -> Self raise OpLogError
 pub fn ApplyChanges::operations(Self) -> ArrayView[@core.Op]
 
@@ -41,9 +39,7 @@ pub enum ApplyChangesOutcome {
   Failed(report~ : ApplyChangesReport, error~ : @causal_graph.CausalGraphError)
 }
 
-pub struct ApplyChangesReport {
-  // private fields
-}
+type ApplyChangesReport
 pub fn ApplyChangesReport::already_applied(Self) -> ArrayView[@core.RawVersion]
 pub fn ApplyChangesReport::committed(Self) -> ArrayView[@core.Op]
 pub fn ApplyChangesReport::discarded_pending(Self) -> ArrayView[@core.RawVersion]
@@ -57,17 +53,13 @@ pub fn ApplyChangesReport::pending_retained(Self) -> ArrayView[@core.RawVersion]
 pub fn ApplyChangesReport::pending_staged(Self) -> ArrayView[@core.RawVersion]
 pub fn ApplyChangesReport::redelivery_count(Self) -> Int32
 
-pub struct ClosedHistory {
-  // private fields
-}
+type ClosedHistory
 pub fn ClosedHistory::consume_experimental(Self, String) -> (OpLog, Array[@core.Op]) raise OpLogError
 pub fn ClosedHistory::heads_experimental(Self) -> Array[@core.RawVersion] raise OpLogError
 pub fn ClosedHistory::prepare_experimental(Array[@core.Op]) -> Self raise OpLogError
 pub fn ClosedHistory::version_experimental(Self) -> @causal_graph.GraphVersion raise OpLogError
 
-pub struct OpLog {
-  // private fields
-}
+type OpLog
 pub fn OpLog::OpLog(String) -> Self
 pub fn OpLog::apply_changes(Self, ApplyChanges) -> ApplyChangesOutcome raise OpLogError
 pub fn OpLog::apply_changes_with_failure(Self, ApplyChanges, (@core.Op) -> @causal_graph.CausalGraphError?) -> ApplyChangesOutcome raise OpLogError

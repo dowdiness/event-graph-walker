@@ -14,8 +14,8 @@ pub suberror OpStructureError {
 
 ///|
 /// An operation whose state-independent wire structure and content are valid.
-pub struct StructuralOp {
-  priv op : Op
+struct StructuralOp {
+  op : Op
 }
 
 ///|

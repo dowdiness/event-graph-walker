@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dowdiness/event-graph-walker/history"
 
 // Values
@@ -6,18 +6,14 @@ package "dowdiness/event-graph-walker/history"
 // Errors
 
 // Types and methods
-pub struct CausalView {
-  // private fields
-}
+type CausalView
 pub fn CausalView::CausalView(() -> Int32, (Int32) -> SnapshotEntry?, () -> Array[Int32], () -> Array[Int32]) -> Self
 pub fn CausalView::children_counts(Self) -> Array[Int32]
 pub fn CausalView::entry(Self, Int32) -> SnapshotEntry?
 pub fn CausalView::frontier(Self) -> Array[Int32]
 pub fn CausalView::op_count(Self) -> Int32
 
-pub struct SnapshotEntry {
-  // private fields
-}
+type SnapshotEntry
 pub fn SnapshotEntry::SnapshotEntry(Array[Int32], String, Int32) -> Self
 pub fn SnapshotEntry::agent(Self) -> String
 pub fn SnapshotEntry::parents(Self) -> ArrayView[Int32]

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dowdiness/event-graph-walker/undo"
 
 import {
@@ -28,16 +28,12 @@ pub fn CompensatingEditResult::stale() -> Self
 type UndoGroup
 
 #derive(@debug.Debug)
-pub struct UndoItem {
-  // private fields
-}
+type UndoItem
 pub fn UndoItem::delete(Int32, String) -> Self
 pub fn UndoItem::insert(Int32, String) -> Self
 
 #derive(@debug.Debug)
-pub struct UndoManager {
-  // private fields
-}
+type UndoManager
 pub fn UndoManager::can_redo(Self) -> Bool
 pub fn UndoManager::can_undo(Self) -> Bool
 pub fn UndoManager::clear(Self) -> Unit

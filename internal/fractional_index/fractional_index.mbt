@@ -14,8 +14,8 @@ let max_value : Int32 = 65536
 /// Internally an `Array[Int]` with elements in `[0, 65536)`,
 /// compared lexicographically with implicit zero-padding for shorter arrays.
 /// Trailing zeros are stripped on construction (normalization).
-pub struct FractionalIndex {
-  priv elements : Array[Int32]
+struct FractionalIndex {
+  elements : Array[Int32]
 }
 
 ///|

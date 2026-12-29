@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dowdiness/event-graph-walker/internal/core"
 
 import {
@@ -25,9 +25,7 @@ pub suberror OpStructureError {
 
 // Types and methods
 #derive(Eq)
-pub struct Frontier {
-  // private fields
-}
+type Frontier
 pub fn Frontier::advance(Self, Int32, Array[Int32]) -> Self
 pub fn Frontier::from_array(Array[Int32]) -> Self
 pub fn Frontier::from_array_dedup(Array[Int32]) -> Self
@@ -61,9 +59,7 @@ pub impl @rle.Mergeable for LvRange
 pub impl @rle.Spanning for LvRange
 
 #derive(@debug.Debug, @json.ToJson)
-pub struct Op {
-  // private fields
-}
+type Op
 pub fn Op::agent(Self) -> String
 pub fn Op::content(Self) -> OpContent
 pub fn Op::delete(Int32, Array[RawVersion], String, Int32, RawVersion?) -> Self
@@ -131,9 +127,7 @@ pub impl Hash for RawVersion
 pub impl Show for RawVersion
 pub impl @json.FromJson for RawVersion
 
-pub struct StructuralOp {
-  // private fields
-}
+type StructuralOp
 pub fn StructuralOp::StructuralOp(Op) -> Self raise OpStructureError
 pub fn StructuralOp::raw(Self) -> Op
 

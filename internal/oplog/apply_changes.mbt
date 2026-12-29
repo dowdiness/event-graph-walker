@@ -1,19 +1,19 @@
 ///| Typed evidence for one remote-change application transition.
 
 ///|
-pub struct ApplyChangesReport {
-  priv committed : Array[@core.Op]
-  priv already_applied : Array[@core.RawVersion]
-  priv pending_from_transition : Array[@core.RawVersion]
-  priv pending_retained : Array[@core.RawVersion]
-  priv pending_staged : Array[@core.RawVersion]
-  priv discarded_pending : Array[@core.RawVersion]
-  priv discarded_staged : Array[@core.RawVersion]
-  priv redelivery_count : Int32
-  priv pending_before_count : Int32
-  priv pending_after_count : Int32
-  priv frontier_before : @core.Frontier
-  priv frontier_after : @core.Frontier
+struct ApplyChangesReport {
+  committed : Array[@core.Op]
+  already_applied : Array[@core.RawVersion]
+  pending_from_transition : Array[@core.RawVersion]
+  pending_retained : Array[@core.RawVersion]
+  pending_staged : Array[@core.RawVersion]
+  discarded_pending : Array[@core.RawVersion]
+  discarded_staged : Array[@core.RawVersion]
+  redelivery_count : Int32
+  pending_before_count : Int32
+  pending_after_count : Int32
+  frontier_before : @core.Frontier
+  frontier_after : @core.Frontier
 }
 
 ///|

@@ -98,25 +98,25 @@ priv struct ReadyChange {
 
 ///|
 /// One-shot action prepared without changing causal history or canonical pending state.
-pub struct ApplyChanges {
-  priv planned : Array[@core.Op]
-  priv storage : ApplyChangesStorage
-  priv discard_roots : Array[@core.RawVersion]
-  priv discarded_pending : @hashset.HashSet[@core.RawVersion]
-  priv discarded_staged : @hashset.HashSet[@core.RawVersion]
-  priv next_arrival : Int32
-  priv generation : Int32
-  priv pending_before_count : Int32
-  priv new_staged_count : Int32
-  priv required_pending : Int32
-  priv max_pending : Int32?
-  priv max_pending_after_complete : Int32?
-  priv already_applied : Array[@core.RawVersion]
-  priv duplicate_of_pending : Array[@core.RawVersion]
+struct ApplyChanges {
+  planned : Array[@core.Op]
+  storage : ApplyChangesStorage
+  discard_roots : Array[@core.RawVersion]
+  discarded_pending : @hashset.HashSet[@core.RawVersion]
+  discarded_staged : @hashset.HashSet[@core.RawVersion]
+  next_arrival : Int32
+  generation : Int32
+  pending_before_count : Int32
+  new_staged_count : Int32
+  required_pending : Int32
+  max_pending : Int32?
+  max_pending_after_complete : Int32?
+  already_applied : Array[@core.RawVersion]
+  duplicate_of_pending : Array[@core.RawVersion]
   // Prospective provenance for retained identities affected by this plan.
-  priv retained_pending : Array[@core.RawVersion]
-  priv touched_retained_pending : Array[@core.RawVersion]
-  priv mut consumed : Bool
+  retained_pending : Array[@core.RawVersion]
+  touched_retained_pending : Array[@core.RawVersion]
+  mut consumed : Bool
 }
 
 ///|
