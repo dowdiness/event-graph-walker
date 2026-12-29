@@ -21,11 +21,11 @@ jobs:
       NEW_MOON_MOD: "0"
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-      - name: Set up MoonBit 1.0 RC1
+      - name: Set up MoonBit
         uses: hustcer/setup-moonbit@b1bd6fd0f17bd04c2bc9e4a9c5715f3262339167 # v1.25
         with:
-          version: 1.0.0-rc2+ca74ebe6d
-          core-version: 1.0.0-rc2+ca74ebe6d
+          version: 1.0.0-rc3+59b6157b9
+          core-version: 1.0.0-rc3+59b6157b9
       - name: Prepare frozen MoonBit dependencies
         run: |
           moon update

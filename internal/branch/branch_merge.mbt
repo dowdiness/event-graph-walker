@@ -6,9 +6,9 @@
 
 ///|
 /// MergeContext - state during merge operation
-pub struct MergeContext {
-  priv tree : @fugue.FugueTree[String] // The FugueMax tree being merged
-  priv oplog : @oplog.OpLog // Operation log
+struct MergeContext {
+  tree : @fugue.FugueTree[String] // The FugueMax tree being merged
+  oplog : @oplog.OpLog // Operation log
 }
 
 ///|

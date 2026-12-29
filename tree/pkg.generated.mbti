@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dowdiness/event-graph-walker/tree"
 
 import {
@@ -57,9 +57,7 @@ pub fn TreeNodeId::key(Self) -> String
 pub fn TreeNodeId::replica_id(Self) -> String
 pub fn TreeNodeId::sequence(Self) -> Int32
 
-pub struct TreeState {
-  // private fields
-}
+type TreeState
 pub fn TreeState::children(Self, TreeNodeId) -> Array[TreeNodeId]
 pub fn TreeState::create_node(Self, parent~ : TreeNodeId) -> TreeNodeId raise TreeError
 pub fn TreeState::create_node_after(Self, parent~ : TreeNodeId, after~ : TreeNodeId) -> TreeNodeId raise TreeError

@@ -2,11 +2,11 @@
 
 ///|
 /// OpLog - stores operations with causal graph
-pub struct OpLog {
-  priv operations : @rle.Rle[@core.OpRun] // All operations in LV order, RLE-compressed
-  priv pending_changes : PendingChanges // Canonical remote pending owner
-  priv graph : @causal_graph.CausalGraph // The causal graph
-  priv agent_id : String // This agent's ID
+struct OpLog {
+  operations : @rle.Rle[@core.OpRun] // All operations in LV order, RLE-compressed
+  pending_changes : PendingChanges // Canonical remote pending owner
+  graph : @causal_graph.CausalGraph // The causal graph
+  agent_id : String // This agent's ID
 }
 
 ///|

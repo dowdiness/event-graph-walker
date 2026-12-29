@@ -107,9 +107,9 @@ pub fn SyncReport::pending_operations(self : SyncReport) -> Int32 {
 
 ///|
 /// A collaborative movable-tree replica.
-pub struct TreeState {
-  priv document : @container.Document
-  priv sync_limits : @sync.Limits
+struct TreeState {
+  document : @container.Document
+  sync_limits : @sync.Limits
 }
 
 ///|

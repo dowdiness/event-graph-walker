@@ -78,11 +78,11 @@ pub(all) enum Edit {
 }
 
 ///|
-pub struct Editor {
-  priv state : TextState
-  priv undo_history : @undo.UndoManager
-  priv mut available : Bool
-  priv mut can_join : Bool
+struct Editor {
+  state : TextState
+  undo_history : @undo.UndoManager
+  mut available : Bool
+  mut can_join : Bool
 }
 
 ///|

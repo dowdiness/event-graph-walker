@@ -30,10 +30,10 @@ pub enum UndoOpType {
 /// For inserts: the inserted item's LV.
 /// For deletes: the deleted item's LV (the tombstone to revive on undo).
 #derive(Debug)
-pub struct UndoItem {
-  priv target_lv : Int32
-  priv op_type : UndoOpType
-  priv content : String?
+struct UndoItem {
+  target_lv : Int32
+  op_type : UndoOpType
+  content : String?
 }
 
 ///|

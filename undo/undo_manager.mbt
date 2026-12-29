@@ -2,14 +2,14 @@
 
 ///|
 #derive(Debug)
-pub struct UndoManager {
-  priv agent_id : String
-  priv mut undo_stack : Array[UndoGroup]
-  priv mut redo_stack : Array[UndoGroup]
-  priv capture_timeout_ms : Int32
-  priv mut last_change_ms : Int32
-  priv mut force_new_group : Bool
-  priv mut tracking_enabled : Bool
+struct UndoManager {
+  agent_id : String
+  mut undo_stack : Array[UndoGroup]
+  mut redo_stack : Array[UndoGroup]
+  capture_timeout_ms : Int32
+  mut last_change_ms : Int32
+  mut force_new_group : Bool
+  mut tracking_enabled : Bool
 }
 
 ///|

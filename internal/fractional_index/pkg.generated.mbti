@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dowdiness/event-graph-walker/internal/fractional_index"
 
 import {
@@ -10,9 +10,7 @@ import {
 // Errors
 
 // Types and methods
-pub struct FractionalIndex {
-  // private fields
-}
+type FractionalIndex
 pub fn FractionalIndex::between(left~ : Self?, right~ : Self?) -> Self
 pub fn FractionalIndex::elements(Self) -> Array[Int32]
 pub fn FractionalIndex::length(Self) -> Int32

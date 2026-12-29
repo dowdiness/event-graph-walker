@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dowdiness/event-graph-walker/internal/branch"
 
 import {
@@ -22,9 +22,7 @@ pub(all) suberror BranchError {
 }
 
 // Types and methods
-pub struct Branch {
-  // private fields
-}
+type Branch
 pub fn Branch::advance(Self, @core.Frontier) -> Self raise BranchError
 pub fn Branch::advance_to_version_vector(Self, @causal_graph.VersionVector) -> Self raise BranchError
 pub fn Branch::at_frontier(Self, @core.Frontier) -> Bool
@@ -54,9 +52,7 @@ pub(all) struct DeleteWinner {
   is_undelete : Bool
 }
 
-pub struct MergeContext {
-  // private fields
-}
+type MergeContext
 pub fn MergeContext::apply_operations(Self, @causal_graph.RangeSet) -> Unit raise BranchError
 pub fn MergeContext::new(@fugue.FugueTree[String], @oplog.OpLog) -> Self
 pub fn MergeContext::retreat_operations(Self, @causal_graph.RangeSet) -> Unit raise BranchError

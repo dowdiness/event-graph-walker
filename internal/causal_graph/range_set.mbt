@@ -1,8 +1,8 @@
 ///|
 /// An immutable canonical union of LV intervals. Storage order is always ascending.
 #derive(Eq, @debug.Debug)
-pub struct RangeSet {
-  priv ranges : Array[@core.LvRange]
+struct RangeSet {
+  ranges : Array[@core.LvRange]
 }
 
 ///|

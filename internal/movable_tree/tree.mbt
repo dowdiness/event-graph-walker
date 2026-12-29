@@ -18,9 +18,9 @@ pub(all) struct TreeNode {
 /// `nodes` maps each node id to its `TreeNode`.
 /// `children_cache` maps each parent id to an array of child ids
 /// (kept in fractional-index order by `children()`).
-pub struct MovableTree {
-  priv nodes : Map[TreeNodeId, TreeNode]
-  priv children_cache : Map[TreeNodeId, Array[TreeNodeId]]
+struct MovableTree {
+  nodes : Map[TreeNodeId, TreeNode]
+  children_cache : Map[TreeNodeId, Array[TreeNodeId]]
 }
 
 ///|

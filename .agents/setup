@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly MOON_VERSION='1.0.0-rc2+ca74ebe6d'
+readonly MOON_VERSION='1.0.0-rc3+59b6157b9'
 readonly NU_VERSION='0.112.2'
 readonly JUST_VERSION='1.48.1'
 readonly LOCAL_BIN="$HOME/.local/bin"

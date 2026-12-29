@@ -12,9 +12,9 @@ priv enum Phase {
 ///
 /// The state contains no peer identity, transport lifecycle, timer, payload,
 /// document, or causal-operation queue.
-pub struct State {
-  priv phase : Phase
-  priv full_sync_outstanding : Bool
+struct State {
+  phase : Phase
+  full_sync_outstanding : Bool
 }
 
 ///|

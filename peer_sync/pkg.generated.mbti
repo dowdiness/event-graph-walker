@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "dowdiness/event-graph-walker/peer_sync"
 
 import {
@@ -37,9 +37,7 @@ pub enum FailureDisposition {
 pub fn FailureDisposition::FailureDisposition(@sync.Failure) -> Self
 pub fn FailureDisposition::recoverable() -> Self
 
-pub struct State {
-  // private fields
-}
+type State
 pub fn State::State() -> Self
 pub fn State::applied(Self, ApplyDisposition) -> (Self, Array[Decision])
 pub fn State::failed(Self, FailureDisposition) -> (Self, Array[Decision])

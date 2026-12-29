@@ -32,9 +32,9 @@ priv struct CausalCheckpoint {
 /// One opaque graph version statement. The checkpoint names an exact causal
 /// cut; `have` names the identities in that cut's closure.
 #derive(Debug, Eq, Hash)
-pub struct GraphVersion {
-  priv checkpoint : CausalCheckpoint
-  priv have : HaveSummary
+struct GraphVersion {
+  checkpoint : CausalCheckpoint
+  have : HaveSummary
 }
 
 ///|
@@ -60,9 +60,9 @@ priv struct HaveIndex {
 ///|
 /// Membership of a retained editing projection. It starts at a complete cut;
 /// every appended local operation must name its current frontier as parents.
-pub struct ViewVersion {
-  priv index : HaveIndex
-  priv mut checkpoint : CausalCheckpoint
+struct ViewVersion {
+  index : HaveIndex
+  mut checkpoint : CausalCheckpoint
 }
 
 ///|

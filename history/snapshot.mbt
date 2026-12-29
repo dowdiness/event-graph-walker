@@ -9,11 +9,11 @@
 /// need a frozen result should retain the owning values returned by the view.
 
 ///|
-pub struct CausalView {
-  priv op_count_fn : () -> Int32
-  priv entry_fn : (Int32) -> SnapshotEntry?
-  priv frontier_fn : () -> Array[Int32]
-  priv children_counts_fn : () -> Array[Int32]
+struct CausalView {
+  op_count_fn : () -> Int32
+  entry_fn : (Int32) -> SnapshotEntry?
+  frontier_fn : () -> Array[Int32]
+  children_counts_fn : () -> Array[Int32]
 }
 
 ///|
@@ -63,10 +63,10 @@ pub fn CausalView::children_counts(self : CausalView) -> Array[Int32] {
 /// Read-only view of a single causal-graph entry. Opaque: fields are
 /// reached through accessor methods so the backing representation may
 /// change without breaking downstream consumers.
-pub struct SnapshotEntry {
-  priv parent_lvs : Array[Int32]
-  priv replica_id : String
-  priv sequence : Int32
+struct SnapshotEntry {
+  parent_lvs : Array[Int32]
+  replica_id : String
+  sequence : Int32
 }
 
 ///|

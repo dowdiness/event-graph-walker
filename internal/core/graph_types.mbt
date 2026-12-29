@@ -3,8 +3,8 @@
 ///
 /// **Invariant**: Elements are unique and stored in first-occurrence order.
 #derive(Eq)
-pub struct Frontier {
-  priv values : Array[Int32]
+struct Frontier {
+  values : Array[Int32]
 }
 
 ///|

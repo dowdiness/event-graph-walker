@@ -13,10 +13,10 @@
 ///
 /// This is a snapshot of the document that can be efficiently
 /// advanced forward by applying new operations.
-pub struct Branch {
-  priv mut frontier : @core.Frontier // Version frontier this branch represents
-  priv tree : @fugue.FugueTree[String] // CRDT tree state at this frontier
-  priv oplog : @oplog.OpLog // Reference to the operation log
+struct Branch {
+  mut frontier : @core.Frontier // Version frontier this branch represents
+  tree : @fugue.FugueTree[String] // CRDT tree state at this frontier
+  oplog : @oplog.OpLog // Reference to the operation log
 }
 
 ///|
